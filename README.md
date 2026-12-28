@@ -1,606 +1,321 @@
-# 🔥 CaloriX
+<p align="center">
+  <img src="docs/banner.svg" alt="CaloriX — Precision AI Nutrition Tracking & Intelligence" width="100%" />
+</p>
 
 <p align="center">
-  <h3 align="center">AI-Powered Calorie Tracking & Nutrition Assistant</h3>
+  <a href="https://calorix-nutrition.vercel.app"><strong>Live Demo: calorix-nutrition.vercel.app</strong></a>
+</p>
 
-  <p align="center">
-    Track smarter. Live healthier.
-    <br />
-    Personalized nutrition tracking powered by ML and AI.
-  </p>
+<p align="center">
+  <img src="https://img.shields.io/badge/React-18.3-10b981?style=flat-square&logo=react&logoColor=white" alt="React 18" />
+  <img src="https://img.shields.io/badge/Vite-5.4-0b1612?style=flat-square&logo=vite&logoColor=6ee7b7" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-0b1612?style=flat-square&logo=tailwindcss&logoColor=38bdf8" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Three.js-WebGL-0b1612?style=flat-square&logo=threedotjs&logoColor=white" alt="Three.js" />
+  <img src="https://img.shields.io/badge/GSAP-ScrollTrigger-0b1612?style=flat-square&logo=greensock&logoColor=10b981" alt="GSAP" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115-059669?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/SQLAlchemy-2.0-0b1612?style=flat-square&logo=sqlalchemy&logoColor=f59e0b" alt="SQLAlchemy" />
+  <img src="https://img.shields.io/badge/Gemini_2.5_Flash-Vision_%26_Tools-f59e0b?style=flat-square&logo=googlegemini&logoColor=050a08" alt="Gemini 2.5 Flash" />
+  <img src="https://img.shields.io/badge/scikit--learn-RF_%2B_TF--IDF-0b1612?style=flat-square&logo=scikitlearn&logoColor=fbbf24" alt="scikit-learn" />
 </p>
 
 ---
 
-## 📌 Overview
+## Overview
 
-CaloriX is a full-stack web application for intelligent calorie tracking and nutrition management. It combines traditional calorie counting with machine learning models for meal classification and food recommendations, plus AI-powered features for meal suggestions and food image analysis.
+**CaloriX** is a full-stack AI nutrition tracking and metabolic intelligence platform. It pairs a **React 18 + Vite + Three.js + GSAP** frontend with a **FastAPI + SQLAlchemy** backend, local **scikit-learn** ML models trained on **8,094 USDA foods**, and **Google Gemini 2.5 Flash** for food image nutrition analysis, ingredient-driven meal suggestions, and a tool-calling AI Nutrition Coach.
 
-**Key Capabilities:**
-- User authentication and personalized nutrition tracking
-- ML-powered food search with 24,000+ foods
-- Meal type prediction (Breakfast/Lunch/Dinner/Snack)
-- Content-based food recommendation system
-- AI Vision for food image analysis and nutrition estimation
-- AI Coach for personalized nutrition guidance
-- Comprehensive nutrition metrics and analytics
+**Live Application:** [https://calorix-nutrition.vercel.app](https://calorix-nutrition.vercel.app)
 
 ---
 
-## ✨ Features
+## Architecture
 
-### 🔐 Authentication & User Management
-- JWT-based authentication with access tokens
-- Secure password hashing (bcrypt)
-- User registration and login
-- Protected API routes
-- Session management
+```mermaid
+flowchart LR
+    subgraph Client["Frontend (React 18 · Vite · Tailwind · Three.js · GSAP)"]
+        UI["Landing 3D Orb & Auth"]
+        AppPages["Dashboard · Meals · AI Vision · AI Coach · Metrics"]
+        Axios["Axios JWT Client (cx_token)"]
+    end
 
-### 📊 User Profile & Goal Setting
-- User profile creation with personal metrics
-- Automatic BMR (Basal Metabolic Rate) calculation
-- TDEE (Total Daily Energy Expenditure) calculation
-- Fitness goal selection (Weight Loss, Maintenance, Muscle Gain)
-- Personalized daily calorie targets
-- Macro distribution targets
+    subgraph API["Backend (FastAPI · /api/v1)"]
+        Auth["Auth & Profile (/auth, /profile)"]
+        Meals["Meals & Metrics (/meals, /metrics)"]
+        MLApi["ML Routes (/ml)"]
+        AIApi["AI Vision & Coach (/ai, /ai-chat)"]
+    end
 
-### 🍽️ Meal Tracker
-- Log meals and food items
-- Track daily nutrition intake
-- View daily summary of consumed calories and macros
-- Date-based meal history
-- Real-time macro tracking (Protein, Carbs, Fat)
+    subgraph Core["Data, ML & Generative AI"]
+        DB[("SQLite / SQLAlchemy\nUsers · Profiles · Meals · Chats")]
+        ML["scikit-learn MLService\n• 8,094 USDA Foods\n• 300-Tree RF (15 features)\n• TF-IDF + NearestNeighbors"]
+        Gemini["Google Gemini 2.5 Flash\n• Vision Plate Analysis\n• Meal Suggestions\n• Function-Calling Coach\n  (add_meal, delete_meal, update_weight)"]
+    end
 
-### 🤖 ML-Powered Food Intelligence
-- **Food Search**: Search from 24,000+ foods in cleaned nutrition database
-- **Autocomplete**: Real-time food name suggestions
-- **Meal Type Prediction**: AI classifies meals as Breakfast, Lunch, Dinner, or Snack
-- **Smart Recommendations**: Similar food suggestions based on nutritional content
+    UI --> Axios
+    AppPages --> Axios
+    Axios -->|Bearer JWT| Auth
+    Axios -->|Bearer JWT| Meals
+    Axios -->|Bearer JWT| MLApi
+    Axios -->|Bearer JWT| AIApi
 
-### 🎯 AI Features
-
-#### AI Vision
-- Upload food images for analysis
-- Google Gemini Vision extracts food items and ingredients
-- Automatic nutrition estimation (calories, protein, carbs, fat)
-- Meal type prediction from image
-- Add analyzed meals directly to tracker
-
-#### AI Coach
-- Chat-based nutrition assistant powered by Google Gemini
-- Context-aware responses about logged meals
-- Personalized nutrition guidance
-- Multiple chat sessions
-- Session history management
-
-### 📈 Metrics & Analytics
-- 7-day, 30-day, and 90-day nutrition trends
-- Daily macro compliance tracking
-- Calorie target adherence
-- Historical nutrition data
-- Visual progress tracking
+    Auth --> DB
+    Meals --> DB
+    MLApi --> ML
+    AIApi --> Gemini
+    AIApi <-->|7-day Context & Tool Mutations| DB
+```
 
 ---
-## 📸 Screenshots
 
-### Dashboard
+## Core Capabilities
 
-<p align="center">
-  <img src="screenshots/dashboard.png" width="900">
-</p>
-
-### Meal Tracker
-
-<p align="center">
-  <img src="screenshots/meals.png" width="900">
-</p>
-
-### AI Vision
-
-<p align="center">
-  <img src="screenshots/vision1.png" width="900">
-</p>
-<p align="center">
-  <img src="screenshots/vision2.png" width="900">
-</p>
-
-### AI Coach
-
-<p align="center">
-  <img src="screenshots/chat.png" width="900">
-</p>
-
-### Metrics
-
-<p align="center">
-  <img src="screenshots/metrics.png" width="900">
-</p>
-
+- **Authentication & Personal Metabolic Engine** — JWT bearer authentication (`bcrypt` hashing), profile calibration with automatic **BMR**, **TDEE**, and daily macro targets (Weight Loss, Maintenance, Muscle Gain).
+- **Daily Meal Ledger & Analytics** — Date-scoped meal logging, edit/delete operations, real-time daily calorie & macro totals, and **7D / 30D / 90D** nutrition trend analytics.
+- **USDA Food Search & Hybrid Recommender** — Instant search across **8,094 USDA Foundation + SR Legacy foods** paired with Euclidean `NearestNeighbors` + `TF-IDF` similar-food discovery.
+- **Meal-Type Classification** — `RandomForestClassifier` (300 trees, 15 engineered features) categorizing nutrition profiles into `Breakfast`, `Lunch`, `Dinner`, or `Snack`.
+- **Gemini 2.5 Flash AI Vision & Meal Ideas** — Upload JPEG, PNG, WebP, or HEIC plate photos (up to 10 MB) for detected food items, ingredients, macro/calorie estimates, and confidence scores; generate recipe ideas tailored to remaining daily macros.
+- **Tool-Calling AI Nutrition Coach** — Multi-session persistent chat with automatic history summarization, grounded in the user's profile and 7-day meal history, capable of executing `add_meal`, `delete_meal`, and `update_weight` tool calls directly against the database.
 
 ---
-## 🧠 Machine Learning Pipeline
 
-CaloriX uses a production-ready ML pipeline with the following components:
+## Product Screenshots
+
+| Dashboard | Meal Tracker |
+| :---: | :---: |
+| <img src="screenshots/dashboard.png" alt="CaloriX Dashboard" width="440" /> | <img src="screenshots/meals.png" alt="CaloriX Meal Tracker" width="440" /> |
+
+| AI Vision (Upload & Analysis) | AI Vision (Nutritional Breakdown) |
+| :---: | :---: |
+| <img src="screenshots/vision1.png" alt="CaloriX AI Vision Upload" width="440" /> | <img src="screenshots/vision2.png" alt="CaloriX AI Vision Breakdown" width="440" /> |
+
+| AI Coach | Nutrition Metrics |
+| :---: | :---: |
+| <img src="screenshots/chat.png" alt="CaloriX AI Coach" width="440" /> | <img src="screenshots/metrics.png" alt="CaloriX Metrics" width="440" /> |
+
+---
+
+## Machine Learning Pipeline
+
+All model parameters and dataset figures below are verified directly against `backend/app/ml/metadata.json`, `backend/app/services/ml_service.py`, `backend/train_recommender.py`, and the serialized `.pkl` artifacts.
 
 ### Dataset
-- **CaloriX_Nutrition_Dataset_Clean.csv**: 24,000 food records with comprehensive nutritional information
-- Cleaned and validated nutrition data
-- 22 raw nutritional features per food item
-- Categorical attributes: food_name, category, cuisine
-- Boolean attributes: is_vegan, is_vegetarian, is_halal
+- **Source**: `backend/app/ml/CaloriX_Nutrition_Dataset_Clean.csv` (**USDA Foundation + SR Legacy**, **8,094 food records**, ~3.74 MiB).
+- **Placeholder Metadata Notice**: The schema includes `cuisine`, `is_vegan`, `is_vegetarian`, and `is_halal` columns for forward compatibility, but in the current USDA export `cuisine` is `"Unknown"` and all three boolean dietary flags are `False` across all 8,094 rows pending richer dietary annotation.
 
-### Feature Engineering
-The ML pipeline automatically computes **8 derived features** from raw nutrition values:
+### Meal-Type Classifier (`best_meal_classifier.pkl`)
+- **Architecture**: scikit-learn `Pipeline` (`ColumnTransformer` with `StandardScaler` on 13 numeric features + `OneHotEncoder(handle_unknown='ignore')` on 2 categorical features → `RandomForestClassifier`).
+- **Estimators**: **300 trees** (`n_estimators=300`, `random_state=42`).
+- **Input Features (15 total)**:
+  - **5 base nutrition inputs**: `serving_size_g`, `calories`, `protein_g`, `carbs_g`, `fat_g`
+  - **8 derived density & ratio features**: `protein_density`, `fat_density`, `carb_density`, `calorie_density`, `protein_ratio`, `fat_ratio`, `carb_ratio`, `energy_density`
+  - **2 categorical inputs**: `category`, `cuisine`
+- **Target Classes**: `Breakfast`, `Lunch`, `Dinner`, `Snack`
+- **Evaluation Caveat**: The classifier records `0.8079` (80.79%) validation accuracy in `metadata.json`. Because USDA Foundation/SR Legacy foods do not carry natural mealtime labels, these target labels were **rule-derived from nutritional/category heuristics**; accordingly, 80.79% measures fidelity to the rule-derived USDA labeling scheme rather than real-world human eating-habit accuracy.
 
-| Feature | Purpose |
-|---------|---------|
-| `protein_density` | Protein per gram of serving |
-| `fat_density` | Fat per gram of serving |
-| `carb_density` | Carbs per gram of serving |
-| `calorie_density` | Calories per gram of serving |
-| `protein_ratio` | Protein-to-calorie ratio |
-| `fat_ratio` | Fat-to-calorie ratio |
-| `carb_ratio` | Carb-to-calorie ratio |
-| `energy_density` | Overall energy density |
+### Content-Based Food Recommender (`food_recommender.pkl`)
+- **Architecture**: `NearestNeighbors(n_neighbors=20, metric="euclidean", algorithm="brute")` fit on the horizontal concatenation of:
+  - **13 standardized numeric features** (`StandardScaler`, weighted by `numeric_weight = 0.5`)
+  - **TF-IDF text vectors** (`TfidfVectorizer(stop_words="english", max_features=8000)` over `food_name`, `category`, and `cuisine`)
+- **Storage & Git LFS**: Serialized artifact is **~184 MB** (~175.7 MiB on disk) and is tracked via **Git LFS** (`.gitattributes`). Make sure Git LFS is installed and pulled before running the backend locally.
 
-**Total Features**: 34 (22 raw + 8 derived + 4 categorical)
+### Serialized Artifacts (`backend/app/ml/`)
 
-### Meal Type Classifier
-
-| Attribute | Value |
-|-----------|-------|
-| **Type** | RandomForestClassifier |
-| **Estimators** | 120 trees |
-| **Input Features** | 34 (nutrition + categorical) |
-| **Output Classes** | Breakfast, Lunch, Dinner, Snack |
-| **File** | `best_meal_classifier.pkl` |
-
-### Food Recommender
-
-| Attribute | Details |
-|-----------|---------|
-| **Type** | Content-Based with NearestNeighbors |
-| **Numeric Features** | 19 columns (calories, macros, minerals, vitamins) |
-| **Text Features** | TF-IDF on food_name, category, cuisine |
-| **Similarity** | Hybrid (Euclidean + TF-IDF cosine) |
-| **Size** | ~59 MB (optimized, was 4.5 GB) |
-| **Optimization** | Compact nearest-neighbor without large similarity matrix |
-| **File** | `food_recommender.pkl` |
-
-### ML Artifacts
-
-| File | Purpose |
-|------|---------|
-| `best_meal_classifier.pkl` | Serialized RandomForest meal classifier |
-| `food_recommender.pkl` | Serialized food recommendation model |
-| `feature_scaler.pkl` | ColumnTransformer for preprocessing |
-| `label_encoder.pkl` | LabelEncoder for meal types |
-| `metadata.json` | Feature names, dataset info, metrics |
-| `CaloriX_Nutrition_Dataset_Clean.csv` | Nutrition database (24,000 foods) |
+| Artifact | Approx. Size | Description |
+| --- | --- | --- |
+| `food_recommender.pkl` | ~184 MB (175.7 MiB, Git LFS) | NearestNeighbors + TF-IDF + StandardScaler + food lookup frame |
+| `best_meal_classifier.pkl` | ~63 MB (60.2 MiB) | 300-tree `RandomForestClassifier` preprocessing pipeline |
+| `CaloriX_Nutrition_Dataset_Clean.csv` | ~3.9 MB (3.7 MiB) | Cleaned USDA Foundation + SR Legacy dataset (8,094 foods) |
+| `feature_scaler.pkl` | < 10 KB | Preprocessor dictionary for dataset feature scaling |
+| `label_encoder.pkl` | < 1 KB | `LabelEncoder` mapping class IDs to meal labels |
+| `metadata.json` | ~1 KB | Model version (`2.0`), 15 feature names, class labels, and metrics |
 
 ---
 
-## 🤖 AI Features
+## API Reference (`/api/v1`)
 
-### AI Vision (Gemini)
-Analyze food images using Google Gemini Vision API:
-- **Functionality**: Detect food items, ingredients, and nutritional content from images
-- **Output**: Estimated calories, protein, carbs, fat, and predicted meal type
-- **Direct Integration**: Add analyzed meals directly to Meal Tracker
-- **Specifications**: Max 10MB, formats: JPEG, PNG, WebP, HEIC
+### Health & Authentication
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Service health check |
+| `POST` | `/api/v1/auth/register` | Register a new user (`username`, `email`, `password`) |
+| `POST` | `/api/v1/auth/login` | Authenticate and return JWT `access_token` + `refresh_token` |
+| `GET` | `/api/v1/auth/me` | Retrieve the currently authenticated user |
 
-**Endpoint**: `POST /api/v1/ai/analyze-image`
+### User Profile
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/profile` | Fetch user physical profile, BMR, TDEE, and macro targets |
+| `POST` | `/api/v1/profile` | Create or update user profile and recalculate metabolic targets |
 
-### AI Coach (Gemini)
-Personalized nutrition guidance through conversational AI:
-- **Functionality**: Context-aware responses about meals and nutrition
-- **Context**: Accesses user's meal history and nutritional goals
-- **Sessions**: Maintain multiple independent chat conversations
-- **Features**: Meal suggestions, dietary advice, goal tracking assistance
-
-**Endpoints**:
-- `GET /api/v1/ai-chat/sessions` - List all chat sessions
-- `POST /api/v1/ai-chat/sessions` - Create new session
-- `GET /api/v1/ai-chat/sessions/{id}` - Get session with history
-- `POST /api/v1/ai-chat/sessions/{id}/message` - Send message to AI Coach
-- `DELETE /api/v1/ai-chat/sessions/{id}` - Delete session
-- `PUT /api/v1/ai-chat/sessions/{id}/title` - Update session title
-
----
-
-## 🛠 Technologies
-
-### Frontend
-| Technology | Purpose |
-|-----------|---------|
-| React 18 | UI framework |
-| Vite | Build tool and dev server |
-| TailwindCSS | Utility-first styling |
-| Axios | HTTP client |
-| React Router DOM | Client-side routing |
-
-### Backend
-| Technology | Purpose |
-|-----------|---------|
-| FastAPI | Web framework |
-| SQLAlchemy | ORM |
-| Pydantic v2 | Data validation |
-| python-jose | JWT tokens |
-| bcrypt | Password hashing |
+### Meals & Analytics
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/meals?target_date=YYYY-MM-DD` | Fetch daily summary and logged meals for a date |
+| `POST` | `/api/v1/meals` | Log a new meal entry |
+| `PUT` | `/api/v1/meals/{meal_id}` | Update an existing meal entry |
+| `DELETE` | `/api/v1/meals/{meal_id}` | Delete a logged meal entry |
+| `GET` | `/api/v1/metrics?range=7D\|30D\|90D` | Consolidated calorie, macro compliance, and trend metrics |
 
 ### Machine Learning
-| Technology | Purpose |
-|-----------|---------|
-| scikit-learn | ML models (RandomForest, NearestNeighbors, preprocessing) |
-| pandas | Data manipulation and analysis |
-| numpy | Numerical computations |
-| joblib | Model serialization |
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/ml/foods?q=<query>&limit=10` | Search the 8,094-food USDA dataset by name |
+| `POST` | `/api/v1/ml/predict` | Predict meal category (`Breakfast` / `Lunch` / `Dinner` / `Snack`) |
+| `POST` | `/api/v1/ml/similar-foods` | Find top-K similar foods via hybrid TF-IDF + numeric neighbors |
 
-### Database
-| Technology | Purpose |
-|-----------|---------|
-| SQLite | Persistent data storage |
-| SQLAlchemy | Database abstraction |
-
-### AI APIs
-| Service | Purpose |
-|---------|---------|
-| Google Gemini API | LLM for AI Coach |
-| Google Gemini Vision | Image analysis for AI Vision |
+### AI Vision & Coach (Gemini 2.5 Flash)
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/v1/ai/analyze-image` | Multipart upload (`JPEG`, `PNG`, `WebP`, `HEIC`, ≤ 10 MB) for macro estimation |
+| `POST` | `/api/v1/ai/suggest-meals` | Generate 3–5 macro-fitted recipes from available ingredients |
+| `GET` / `POST` | `/api/v1/ai-chat/sessions` | List or create AI Coach chat sessions |
+| `GET` / `DELETE` | `/api/v1/ai-chat/sessions/{session_id}` | Fetch session message history or delete session |
+| `PUT` | `/api/v1/ai-chat/sessions/{session_id}/title` | Rename a chat session |
+| `POST` | `/api/v1/ai-chat/sessions/{session_id}/message` | Send a prompt to the tool-calling AI Coach |
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
-CaloriX/
+```text
+calorixx/
+├── docs/
+│   └── banner.svg                          # Animated dark-mode-native SVG hero banner
+├── screenshots/                            # Application UI captures
 ├── backend/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── router.py                 # Main router configuration
-│   │   │   └── v1/                       # API v1 routes
-│   │   │       ├── auth.py               # Authentication endpoints
-│   │   │       ├── profile.py            # User profile endpoints
-│   │   │       ├── meals.py              # Meal tracking endpoints
-│   │   │       ├── ml.py                 # ML endpoints (predict, search, recommend)
-│   │   │       ├── ai.py                 # AI Vision endpoints
-│   │   │       ├── ai_chat.py            # AI Coach endpoints
-│   │   │       ├── metrics.py            # Analytics endpoints
-│   │   │       └── health.py             # Health check endpoint
-│   │   │
-│   │   ├── services/                     # Business logic layer
-│   │   │   ├── ml_service.py             # ML model inference
-│   │   │   ├── ai_service.py             # Gemini integration
-│   │   │   ├── chat_service.py           # Chat management
-│   │   │   ├── meal_service.py           # Meal operations
-│   │   │   ├── metrics_service.py        # Analytics computation
-│   │   │   ├── user_service.py           # User operations
-│   │   │   └── profile_service.py        # Profile operations
-│   │   │
-│   │   ├── models/                       # Database models
-│   │   │   ├── user.py                   # User model
-│   │   │   ├── user_profile.py           # UserProfile model
-│   │   │   ├── meal.py                   # Meal model
-│   │   │   └── chat.py                   # ChatSession, ChatMessage models
-│   │   │
-│   │   ├── schemas/                      # Pydantic request/response models
-│   │   ├── auth/                         # Authentication logic
-│   │   ├── core/                         # Configuration
-│   │   ├── database/                     # Database session
-│   │   ├── utils/                        # Utility functions
-│   │   └── ml/                           # ML artifacts
-│   │       ├── best_meal_classifier.pkl
-│   │       ├── food_recommender.pkl
-│   │       ├── feature_scaler.pkl
-│   │       ├── label_encoder.pkl
-│   │       ├── metadata.json
-│   │       └── CaloriX_Nutrition_Dataset_Clean.csv
-│   │
+│   │   │   ├── router.py                   # /api/v1 router registry
+│   │   │   └── v1/                         # auth, profile, meals, ml, ai, ai_chat, metrics, health
+│   │   ├── auth/                           # JWT token utilities & dependencies
+│   │   ├── core/config.py                  # Pydantic Settings configuration
+│   │   ├── database/                       # SQLAlchemy engine & session dependency
+│   │   ├── models/                         # User, UserProfile, Meal, ChatSession, ChatMessage
+│   │   ├── schemas/                        # Pydantic v2 request/response schemas
+│   │   ├── services/                       # ml_service, ai_service, ai_tools, chat_service, etc.
+│   │   ├── ml/                             # USDA CSV, metadata.json, serialized models (LFS)
+│   │   └── main.py                         # FastAPI app factory
+│   ├── train_recommender.py                # Script to rebuild food_recommender.pkl
 │   ├── requirements.txt
 │   └── .env.example
-│
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/                        # Page components
-│   │   │   ├── Home.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Register.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── MealTracker.jsx
-│   │   │   ├── AIAssistant.jsx           # AI Vision
-│   │   │   ├── AIChat.jsx                # AI Coach
-│   │   │   ├── Metrics.jsx
-│   │   │   └── Profile.jsx
-│   │   │
-│   │   ├── components/                   # Reusable components
+│   │   ├── components/
+│   │   │   ├── NutritionOrbCanvas.jsx      # Interactive Three.js WebGL macro orbital centerpiece
 │   │   │   ├── ProtectedRoute.jsx
 │   │   │   ├── GuestRoute.jsx
-│   │   │   └── ai/                       # AI component utilities
-│   │   │
-│   │   ├── services/                     # API client services
-│   │   │   ├── api.js                    # Axios instance
-│   │   │   ├── authService.js
-│   │   │   ├── mealService.js
-│   │   │   ├── mlService.js              # ML API calls
-│   │   │   ├── aiService.js              # AI Vision API calls
-│   │   │   ├── aiChatService.js          # AI Coach API calls
-│   │   │   └── metricsService.js
-│   │   │
-│   │   ├── context/                      # React Context
-│   │   │   └── AuthContext.jsx
-│   │   │
-│   │   ├── hooks/                        # Custom React hooks
-│   │   ├── layouts/                      # Layout components
-│   │   └── App.jsx
-│   │
+│   │   │   └── ai/
+│   │   ├── context/AuthContext.jsx         # Auth state & cx_token hydration
+│   │   ├── layouts/MainLayout.jsx          # Navigation shell & responsive mobile drawer
+│   │   ├── pages/                          # Home, Login, Register, Dashboard, MealTracker,
+│   │   │                                   # AIAssistant, AIChat, Metrics, Profile
+│   │   ├── services/                       # Axios API clients
+│   │   ├── App.jsx
+│   │   └── index.css                       # Botanical Obsidian tokens & utility primitives
 │   ├── package.json
-│   ├── vite.config.js
 │   ├── tailwind.config.js
-│   └── postcss.config.js
-│
-└── README.md
+│   └── vite.config.js
+└── render.yaml                             # Render backend deployment spec
 ```
 
 ---
 
-## 🚀 Installation
+## Local Setup
 
 ### Prerequisites
-- Python 3.11+
-- Node.js 18+
-- pip
-- npm
+- **Python 3.11+**
+- **Node.js 18+** & **npm**
+- **Git LFS** (required to download `backend/app/ml/food_recommender.pkl`, ~184 MB)
+- A **Google Gemini API key** for AI Vision, Meal Suggestions, and AI Coach endpoints
 
-### Backend Setup
-
-1. **Navigate to backend directory:**
-   ```bash
-   cd backend
-   ```
-
-2. **Create virtual environment:**
-   ```bash
-   python -m venv venv
-   ```
-
-3. **Activate virtual environment:**
-   - Windows:
-     ```bash
-     venv\Scripts\activate
-     ```
-   - macOS/Linux:
-     ```bash
-     source venv/bin/activate
-     ```
-
-4. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-5. **Create `.env` file:**
-   ```env
-   APP_NAME=CaloriX
-   APP_VERSION=1.0.0
-   DEBUG=true
-   
-   # Database
-   DATABASE_URL=sqlite:///./calorixx.db
-   
-   # JWT
-   SECRET_KEY=your-secret-key-here-change-in-production
-   ACCESS_TOKEN_EXPIRE_MINUTES=30
-   
-   # CORS
-   CORS_ORIGINS=["http://localhost:5173"]
-   
-   # Gemini API
-   GEMINI_API_KEY=your-gemini-api-key-here
-   ```
-
-### Frontend Setup
-
-1. **Navigate to frontend directory:**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Create `.env` file (if needed):**
-   ```env
-   VITE_API_URL=http://localhost:8001/api/v1
-   ```
-
----
-
-## ▶️ Running the Project
-
-### Start Backend
-
-From `backend/` directory with virtual environment activated:
+### 1. Clone & Pull LFS Artifacts
 
 ```bash
-uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+git clone https://github.com/MohameedAlaa/calorixx.git
+cd calorixx
+git lfs install
+git lfs pull
 ```
 
-Backend will be available at: `http://127.0.0.1:8001`
+> If you want to regenerate `food_recommender.pkl` locally from the CSV instead, run `python train_recommender.py` inside `backend/` after installing Python dependencies.
 
-**API Documentation**: `http://127.0.0.1:8001/docs`
+### 2. Backend Setup (`backend/`)
 
-### Start Frontend
+```bash
+cd backend
+python -m venv venv
 
-From `frontend/` directory:
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+# macOS / Linux
+source venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+Copy `backend/.env.example` to `backend/.env` and configure your secrets:
+
+```env
+APP_NAME=CaloriX
+DEBUG=true
+DATABASE_URL=sqlite:///./calorixx.db
+SECRET_KEY=replace-with-openssl-rand-hex-32
+CORS_ORIGINS=["http://localhost:5173"]
+GEMINI_API_KEY=your-gemini-api-key-here
+```
+
+Start the FastAPI server (matches the frontend default `http://localhost:8000/api/v1` and Vite `/api` proxy):
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Interactive OpenAPI docs will be available at `http://127.0.0.1:8000/docs`.
+
+### 3. Frontend Setup (`frontend/`)
+
+```bash
+cd frontend
+npm install
+```
+
+Optionally create `frontend/.env` if your backend runs on a non-default URL:
+
+```env
+VITE_API_URL=http://localhost:8000/api/v1
+```
+
+Start the Vite dev server:
 
 ```bash
 npm run dev
 ```
 
-Frontend will be available at: `http://localhost:5173`
+Open `http://localhost:5173` in your browser. To produce an optimized production bundle:
 
----
-
-## 🤝 API Endpoints
-
-### Authentication
-```
-POST   /api/v1/auth/register          # Register new user
-POST   /api/v1/auth/login             # Login user
-POST   /api/v1/auth/refresh           # Refresh JWT token
-```
-
-### User Profile
-```
-GET    /api/v1/profile                # Get user profile
-POST   /api/v1/profile                # Create profile
-PUT    /api/v1/profile                # Update profile
-```
-
-### Meals
-```
-GET    /api/v1/meals                  # Get user's meals
-POST   /api/v1/meals                  # Create meal entry
-DELETE /api/v1/meals/{id}             # Delete meal
-```
-
-### ML Services
-```
-POST   /api/v1/ml/predict             # Predict meal type
-POST   /api/v1/ml/similar-foods       # Get food recommendations
-GET    /api/v1/ml/foods               # Search foods by name
-```
-
-### AI Services
-```
-POST   /api/v1/ai/suggest-meals       # Generate meal suggestions
-POST   /api/v1/ai/analyze-image       # Analyze food image
-```
-
-### AI Coach
-```
-GET    /api/v1/ai-chat/sessions       # List chat sessions
-POST   /api/v1/ai-chat/sessions       # Create session
-GET    /api/v1/ai-chat/sessions/{id}  # Get session with history
-POST   /api/v1/ai-chat/sessions/{id}/message  # Send message
-DELETE /api/v1/ai-chat/sessions/{id}  # Delete session
-PUT    /api/v1/ai-chat/sessions/{id}/title    # Update title
-```
-
-### Metrics
-```
-GET    /api/v1/metrics?range=7D       # Get nutrition metrics
-                        (7D, 30D, 90D)
+```bash
+npm run build
 ```
 
 ---
 
-## 🎯 Improvements Made During Development
+## Known Limitations & Honest Caveats
 
-### ML Pipeline Enhancements
-- ✅ Cleaned nutrition dataset (24,000 foods) with comprehensive validation
-- ✅ Implemented feature engineering pipeline (8 derived features)
-- ✅ Developed production-ready ML model comparison framework
-- ✅ Created automated best model selection based on validation metrics
-- ✅ Reduced recommender model size from ~4.5 GB to ~59 MB through optimization
-- ✅ Removed recommender target leakage and improved recommendation quality
-- ✅ Implemented compact nearest-neighbor approach without huge similarity matrices
-
-### Backend & Integration
-- ✅ Fixed Pydantic v2 compatibility issues with dynamic schema generation
-- ✅ Implemented numpy-to-Python type conversion for proper JSON serialization
-- ✅ Integrated ML models with FastAPI endpoints for inference
-- ✅ Added derived feature computation in production service layer
-- ✅ Created proper error handling and logging throughout ML pipeline
-
-### Frontend & API Configuration
-- ✅ Responsive UI for desktop, tablet, and mobile devices
-- ✅ Mobile hamburger navigation
-- ✅ AI Coach responsive chat interface
-- ✅ Interactive quick prompt suggestions
-- ✅ Configured frontend to connect to backend at correct URL (http://localhost:8001)
-- ✅ Implemented JWT token handling and authentication flow
-- ✅ Created food search with real-time autocomplete
-- ✅ Built meal prediction display with AI results
-- ✅ Integrated food recommendations UI with similar-foods endpoint
-- ✅ Added AI Vision image upload and analysis
-- ✅ Implemented AI Coach chat interface with session management
+- **Rule-Derived Meal Labels**: `best_meal_classifier.pkl` is trained on rule-derived USDA meal-type labels (`Breakfast`, `Lunch`, `Dinner`, `Snack`) rather than crowd-sourced or clinical eating-time logs.
+- **Placeholder Dietary & Cuisine Fields**: `cuisine` is currently `"Unknown"` and `is_vegan` / `is_vegetarian` / `is_halal` are `False` across all 8,094 USDA records; dietary filtering will require an annotated dataset pass.
+- **AI Vision Portion Variance**: Single-photo nutrition estimates from Gemini 2.5 Flash depend on visible portion cues and hidden ingredients (oils, sauces, dressings).
+- **No Token Refresh Route Yet**: `/api/v1/auth/login` returns both `access_token` and `refresh_token`, while active auth routes currently expose `/register`, `/login`, and `/me`.
+- **SQLite Default Storage**: Local development uses SQLite (`calorixx.db`); production deployments with concurrent writes should point `DATABASE_URL` to PostgreSQL (`psycopg2-binary` is already included in `requirements.txt`).
 
 ---
 
-## 🔮 Known Limitations
+## Author
 
-1. **Food Recommendations**
-   - Current implementation uses content-based filtering (numeric + text features)
-   - Could be improved with hybrid approaches using embedding-based similarity
-   - User collaborative filtering not yet implemented
+**Mohamed Alaa** — Full-Stack Developer & AI/ML Engineer
 
-2. **AI Vision Accuracy**
-   - Nutrition estimation accuracy depends on Gemini Vision capabilities
-   - Complex mixed dishes may have less accurate component breakdown
-   - Single image analysis without multi-angle support
+- GitHub: [github.com/MohameedAlaa](https://github.com/MohameedAlaa)
+- LinkedIn: [linkedin.com/in/mohameedalaa](https://www.linkedin.com/in/mohameedalaa/)
 
-3. **ML Model Updates**
-   - Models are currently static (trained once, deployed as-is)
-   - No online learning or model retraining pipeline
-   - Feature engineering is manual, not adaptive
-
----
-
-## 🚀 Future Improvements
-
-1. **ML Enhancements**
-   - Implement user feedback loop for recommendation refinement
-   - Add collaborative filtering for personalized recommendations
-   - Deploy embedding-based similarity for hybrid recommendations
-   - Create model retraining pipeline with new data
-   - Add A/B testing framework for model comparison
-
-2. **AI Features**
-   - Meal planning with multi-day optimization
-   - Nutritionist-approved meal suggestions
-   - Dietary restriction support (allergen avoidance, preferences)
-   - Barcode scanning for instant food addition
-   - OCR for nutrition label extraction
-
-3. **Frontend/UX**
-  - Push notifications
-  - Voice interaction with AI Coach
-  - Camera shortcut inside AI Coach
-  - Dark/Light theme toggle
-  - Progressive Web App (PWA) support
-  - Offline mode with data sync
-  - Advanced data visualization and charts
-  - Export meal history and reports
-
-4. **Backend/Infrastructure**
-   - Database migration to PostgreSQL for production
-   - Redis caching for performance optimization
-   - API rate limiting and throttling
-   - Monitoring and alerting system
-   - CI/CD pipeline with automated testing
-
-5. **Analytics**
-   - Social features (share meals, compare nutrition with friends)
-   - Achievement system and progress milestones
-   - Nutrition insights and personalized reports
-   - Trend analysis and predictive recommendations
-
----
-
-## 👨‍💻 Author
-
-**Mohamed Alaa**
-
-Full Stack Developer | AI/ML Enthusiast
-
-GitHub: https://github.com/MohameedAlaa
-LinkedIn:https://www.linkedin.com/in/mohameedalaa/
-
----
-
-## 📄 License
+## License
 
 MIT License

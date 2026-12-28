@@ -1,17 +1,40 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import gsap from "gsap";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const containerRef = useRef(null);
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const from = location.state?.from?.pathname || "/dashboard";
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion || !containerRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".cx-auth-stagger", {
+        opacity: 0,
+        y: 10,
+        duration: 0.22,
+        stagger: 0.04,
+        ease: "power3.out",
+        clearProps: "transform",
+      });
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -36,20 +59,31 @@ export default function Login() {
   };
 
   return (
-    <section className="flex min-h-[80vh] items-center justify-center px-4">
+    <section
+      ref={containerRef}
+      className="relative flex min-h-[82vh] items-center justify-center px-4 py-10"
+    >
       <div className="w-full max-w-md">
         {/* ── Header ─────────────────────────────────────────────── */}
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold tracking-tight">
+        <div className="cx-auth-stagger mb-8 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary-400">
+            CaloriX Ledger
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
             Welcome back
           </h1>
-          <p className="mt-2 text-[var(--cx-text-muted)]">
+          <p className="mt-2 text-sm text-[var(--cx-text-muted)]">
             Sign in to your CaloriX account
           </p>
         </div>
 
         {/* ── Card ───────────────────────────────────────────────── */}
-        <div className="cx-card">
+        <div className="cx-auth-stagger cx-card relative overflow-hidden">
+          <div
+            className="pointer-events-none absolute -right-14 -top-14 h-36 w-36 rounded-full bg-primary-500/10 blur-3xl"
+            aria-hidden="true"
+          />
+
           {error && (
             <div
               id="login-error"
@@ -60,9 +94,9 @@ export default function Login() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="relative space-y-5">
             {/* Email */}
-            <div>
+            <div className="cx-auth-stagger">
               <label
                 htmlFor="login-email"
                 className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]"
@@ -83,7 +117,7 @@ export default function Login() {
             </div>
 
             {/* Password */}
-            <div>
+            <div className="cx-auth-stagger">
               <label
                 htmlFor="login-password"
                 className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]"
@@ -104,25 +138,27 @@ export default function Login() {
             </div>
 
             {/* Submit */}
-            <button
-              id="login-submit"
-              type="submit"
-              disabled={submitting}
-              className="cx-btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {submitting ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  Signing in…
-                </span>
-              ) : (
-                "Sign in"
-              )}
-            </button>
+            <div className="cx-auth-stagger">
+              <button
+                id="login-submit"
+                type="submit"
+                disabled={submitting}
+                className="cx-btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {submitting ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#04140e]/30 border-t-[#04140e]" />
+                    Signing in…
+                  </span>
+                ) : (
+                  "Sign in"
+                )}
+              </button>
+            </div>
           </form>
 
           {/* ── Footer link ──────────────────────────────────────── */}
-          <p className="mt-6 text-center text-sm text-[var(--cx-text-muted)]">
+          <p className="cx-auth-stagger mt-6 text-center text-sm text-[var(--cx-text-muted)]">
             Don&apos;t have an account?{" "}
             <Link
               to="/register"

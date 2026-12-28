@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import gsap from "gsap";
 import { useAuth } from "../context/AuthContext";
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const containerRef = useRef(null);
 
   const [form, setForm] = useState({
     username: "",
@@ -14,6 +16,27 @@ export default function Register() {
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion || !containerRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".cx-register-stagger", {
+        opacity: 0,
+        y: 10,
+        duration: 0.22,
+        stagger: 0.035,
+        ease: "power3.out",
+        clearProps: "transform",
+      });
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -56,20 +79,31 @@ export default function Register() {
   };
 
   return (
-    <section className="flex min-h-[80vh] items-center justify-center px-4">
+    <section
+      ref={containerRef}
+      className="relative flex min-h-[82vh] items-center justify-center px-4 py-10"
+    >
       <div className="w-full max-w-md">
         {/* ── Header ─────────────────────────────────────────────── */}
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold tracking-tight">
+        <div className="cx-register-stagger mb-8 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary-400">
+            CaloriX Onboarding
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
             Create your account
           </h1>
-          <p className="mt-2 text-[var(--cx-text-muted)]">
+          <p className="mt-2 text-sm text-[var(--cx-text-muted)]">
             Start tracking with CaloriX today
           </p>
         </div>
 
         {/* ── Card ───────────────────────────────────────────────── */}
-        <div className="cx-card">
+        <div className="cx-register-stagger cx-card relative overflow-hidden">
+          <div
+            className="pointer-events-none absolute -left-14 -top-14 h-36 w-36 rounded-full bg-primary-500/10 blur-3xl"
+            aria-hidden="true"
+          />
+
           {error && (
             <div
               id="register-error"
@@ -80,9 +114,9 @@ export default function Register() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="relative space-y-5">
             {/* Username */}
-            <div>
+            <div className="cx-register-stagger">
               <label
                 htmlFor="register-username"
                 className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]"
@@ -103,7 +137,7 @@ export default function Register() {
             </div>
 
             {/* Email */}
-            <div>
+            <div className="cx-register-stagger">
               <label
                 htmlFor="register-email"
                 className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]"
@@ -124,7 +158,7 @@ export default function Register() {
             </div>
 
             {/* Password */}
-            <div>
+            <div className="cx-register-stagger">
               <label
                 htmlFor="register-password"
                 className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]"
@@ -145,7 +179,7 @@ export default function Register() {
             </div>
 
             {/* Confirm password */}
-            <div>
+            <div className="cx-register-stagger">
               <label
                 htmlFor="register-confirm"
                 className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]"
@@ -166,25 +200,27 @@ export default function Register() {
             </div>
 
             {/* Submit */}
-            <button
-              id="register-submit"
-              type="submit"
-              disabled={submitting}
-              className="cx-btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {submitting ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  Creating account…
-                </span>
-              ) : (
-                "Create account"
-              )}
-            </button>
+            <div className="cx-register-stagger">
+              <button
+                id="register-submit"
+                type="submit"
+                disabled={submitting}
+                className="cx-btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {submitting ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#04140e]/30 border-t-[#04140e]" />
+                    Creating account…
+                  </span>
+                ) : (
+                  "Create account"
+                )}
+              </button>
+            </div>
           </form>
 
           {/* ── Footer link ──────────────────────────────────────── */}
-          <p className="mt-6 text-center text-sm text-[var(--cx-text-muted)]">
+          <p className="cx-register-stagger mt-6 text-center text-sm text-[var(--cx-text-muted)]">
             Already have an account?{" "}
             <Link
               to="/login"
