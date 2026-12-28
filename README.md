@@ -10,8 +10,6 @@
   <img src="https://img.shields.io/badge/React-18.3-10b981?style=flat-square&logo=react&logoColor=white" alt="React 18" />
   <img src="https://img.shields.io/badge/Vite-5.4-0b1612?style=flat-square&logo=vite&logoColor=6ee7b7" alt="Vite" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-0b1612?style=flat-square&logo=tailwindcss&logoColor=38bdf8" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Three.js-WebGL-0b1612?style=flat-square&logo=threedotjs&logoColor=white" alt="Three.js" />
-  <img src="https://img.shields.io/badge/GSAP-ScrollTrigger-0b1612?style=flat-square&logo=greensock&logoColor=10b981" alt="GSAP" />
   <img src="https://img.shields.io/badge/FastAPI-0.115-059669?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
   <img src="https://img.shields.io/badge/SQLAlchemy-2.0-0b1612?style=flat-square&logo=sqlalchemy&logoColor=f59e0b" alt="SQLAlchemy" />
   <img src="https://img.shields.io/badge/Gemini_2.5_Flash-Vision_%26_Tools-f59e0b?style=flat-square&logo=googlegemini&logoColor=050a08" alt="Gemini 2.5 Flash" />
@@ -22,7 +20,7 @@
 
 ## Overview
 
-**CaloriX** is a full-stack AI nutrition tracking and metabolic intelligence platform. It pairs a **React 18 + Vite + Three.js + GSAP** frontend with a **FastAPI + SQLAlchemy** backend, local **scikit-learn** ML models trained on **8,094 USDA foods**, and **Google Gemini 2.5 Flash** for food image nutrition analysis, ingredient-driven meal suggestions, and a tool-calling AI Nutrition Coach.
+**CaloriX** is a full-stack AI nutrition tracking and metabolic intelligence platform. It pairs a **React 18 + Vite + Tailwind CSS** frontend with a **FastAPI + SQLAlchemy** backend, local **scikit-learn** ML models trained on **8,094 USDA foods**, and **Google Gemini 2.5 Flash** for food image nutrition analysis, ingredient-driven meal suggestions, and a tool-calling AI Nutrition Coach.
 
 **Live Application:** [https://calorix-nutrition.vercel.app](https://calorix-nutrition.vercel.app)
 
@@ -32,8 +30,8 @@
 
 ```mermaid
 flowchart LR
-    subgraph Client["Frontend (React 18 · Vite · Tailwind · Three.js · GSAP)"]
-        UI["Landing 3D Orb & Auth"]
+    subgraph Client["Frontend (React 18 · Vite · Tailwind)"]
+        UI["Landing & Auth"]
         AppPages["Dashboard · Meals · AI Vision · AI Coach · Metrics"]
         Axios["Axios JWT Client (cx_token)"]
     end
@@ -201,7 +199,6 @@ calorixx/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── NutritionOrbCanvas.jsx      # Interactive Three.js WebGL macro orbital centerpiece
 │   │   │   ├── ProtectedRoute.jsx
 │   │   │   ├── GuestRoute.jsx
 │   │   │   └── ai/
@@ -211,7 +208,7 @@ calorixx/
 │   │   │                                   # AIAssistant, AIChat, Metrics, Profile
 │   │   ├── services/                       # Axios API clients
 │   │   ├── App.jsx
-│   │   └── index.css                       # Botanical Obsidian tokens & utility primitives
+│   │   └── index.css                       # Design tokens & utility classes
 │   ├── package.json
 │   ├── tailwind.config.js
 │   └── vite.config.js
