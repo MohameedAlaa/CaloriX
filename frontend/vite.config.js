@@ -9,17 +9,6 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom", "react-router-dom"],
-          "three-vendor": ["three"],
-          "gsap-vendor": ["gsap"],
-        },
-      },
-    },
-  },
   server: {
     port: 5173,
     proxy: {
