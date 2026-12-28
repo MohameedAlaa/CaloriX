@@ -176,7 +176,7 @@ All model parameters and dataset figures below are verified directly against `ba
 ## Project Structure
 
 ```text
-calorixx/
+CaloriX/
 ├── docs/
 │   └── banner.svg                          # Animated dark-mode-native SVG hero banner
 ├── screenshots/                            # Application UI captures
@@ -228,8 +228,8 @@ calorixx/
 ### 1. Clone & Pull LFS Artifacts
 
 ```bash
-git clone https://github.com/MohameedAlaa/calorixx.git
-cd calorixx
+git clone https://github.com/MohameedAlaa/CaloriX.git
+cd CaloriX
 git lfs install
 git lfs pull
 ```
