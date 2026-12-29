@@ -1,64 +1,94 @@
 from datetime import date
-from typing import Literal, Optional
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MealType = Literal["Breakfast", "Lunch", "Dinner", "Snack"]
+MEAL_TYPES: tuple[str, ...] = ("Breakfast", "Lunch", "Dinner", "Snack")
+
+FoodName = Annotated[str, Field(min_length=1, max_length=255)]
+Calories = Annotated[int, Field(ge=0, le=20_000)]
+PortionGrams = Annotated[float, Field(gt=0, le=10_000, allow_inf_nan=False)]
+Grams = Annotated[float, Field(ge=0, le=5_000, allow_inf_nan=False)]
 
 
 class MealBase(BaseModel):
-    """Base fields for a meal entry."""
-    food_name: str = Field(..., description="Name of the food item")
-    calories: int = Field(..., ge=0, description="Calories (kcal)")
-    protein: float = Field(0.0, ge=0, description="Protein (g)")
-    carbs: float = Field(0.0, ge=0, description="Carbohydrates (g)")
-    fat: float = Field(0.0, ge=0, description="Fat (g)")
-    meal_type: MealType = Field(..., description="Type of meal")
-    meal_date: date = Field(..., description="Date of the meal")
-    food_category: Optional[str] = Field(None, description="Food category (e.g. Dairy, Protein)")
-    is_ai_predicted: bool = Field(False, description="Whether the category was predicted by AI")
+    """Base fields for a meal entry (totals for the portion eaten)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    food_name: FoodName
+    calories: Calories
+    protein: Grams = 0.0
+    carbs: Grams = 0.0
+    fat: Grams = 0.0
+    portion_g: PortionGrams | None = None
+    meal_type: MealType
+    meal_date: date
+    food_category: str | None = Field(None, max_length=100)
+    is_ai_predicted: bool = False
 
 
 class MealCreate(MealBase):
     """Schema for creating a new meal entry."""
-    pass
 
 
 class MealUpdate(BaseModel):
-    """Schema for updating an existing meal entry (all fields optional)."""
-    food_name: Optional[str] = Field(None, description="Name of the food item")
-    calories: Optional[int] = Field(None, ge=0, description="Calories (kcal)")
-    protein: Optional[float] = Field(None, ge=0, description="Protein (g)")
-    carbs: Optional[float] = Field(None, ge=0, description="Carbohydrates (g)")
-    fat: Optional[float] = Field(None, ge=0, description="Fat (g)")
-    meal_type: Optional[MealType] = Field(None, description="Type of meal")
-    meal_date: Optional[date] = Field(None, description="Date of the meal")
-    food_category: Optional[str] = Field(None, description="Food category")
-    is_ai_predicted: Optional[bool] = Field(None, description="Whether the category was predicted by AI")
+    """Schema for updating a meal; omitted fields keep their value."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    food_name: FoodName | None = None
+    calories: Calories | None = None
+    protein: Grams | None = None
+    carbs: Grams | None = None
+    fat: Grams | None = None
+    portion_g: PortionGrams | None = None
+    meal_type: MealType | None = None
+    meal_date: date | None = None
+    food_category: str | None = Field(None, max_length=100)
+    is_ai_predicted: bool | None = None
+
+    @model_validator(mode="after")
+    def _no_explicit_nulls(self):
+        """Only the nullable columns may be cleared."""
+        for field in self.model_fields_set - {"food_category", "portion_g"}:
+            if getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+        return self
 
 
-class MealResponse(MealBase):
-    """Schema for meal response, including DB-generated IDs."""
+class MealResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    user_id: int
+    food_name: str
+    calories: int
+    protein: float
+    carbs: float
+    fat: float
+    portion_g: float | None
+    meal_type: str
+    meal_date: date
+    food_category: str | None
+    is_ai_predicted: bool
 
 
 class DailySummary(BaseModel):
-    """Schema for daily nutritional summary."""
+    """Totals for one day, with targets once the profile is set up."""
+
     date: date
     total_calories: int
     total_protein: float
     total_carbs: float
     total_fat: float
-    target_calories: Optional[float] = None
-    target_protein: Optional[float] = None
-    target_carbs: Optional[float] = None
-    target_fat: Optional[float] = None
-    remaining_calories: Optional[float] = None
+    target_calories: float | None = None
+    target_protein: float | None = None
+    target_carbs: float | None = None
+    target_fat: float | None = None
+    remaining_calories: float | None = None
 
 
 class MealDayResponse(BaseModel):
-    """Schema for the get meals by date response."""
     summary: DailySummary
     meals: list[MealResponse]

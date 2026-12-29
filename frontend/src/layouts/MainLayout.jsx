@@ -1,245 +1,213 @@
-import { useState } from "react";
-import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
+  ChartColumn,
+  ChevronDown,
   LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Sparkles,
   User,
   UtensilsCrossed,
-  Sparkles,
-  LogOut,
-  ChartBar,
-  ChevronDown,
-  Menu,
   X,
 } from "lucide-react";
+import ErrorBoundary from "../components/ErrorBoundary";
+import Logo from "../components/Logo";
+import ServerWaking from "../components/ServerWaking";
+import { PageLoader } from "../components/ui/Spinner";
+import { useAuth } from "../context/AuthContext";
 
-export default function MainLayout() {
-  const { isAuthenticated, user, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
+const NAV = [
+  { to: "/dashboard", label: "Dashboard", Icon: LayoutDashboard },
+  { to: "/meals", label: "Meals", Icon: UtensilsCrossed },
+  { to: "/ai-assistant", label: "AI Assistant", Icon: Sparkles },
+  { to: "/ai-chat", label: "AI Coach", Icon: MessageSquare },
+  { to: "/metrics", label: "Metrics", Icon: ChartColumn },
+];
+const TITLES = {
+  ...Object.fromEntries(NAV.map(({ to, label }) => [to, label])),
+  "/profile": "Profile",
+  "/login": "Sign in",
+  "/register": "Create account",
+};
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
-  };
+const linkClass = ({ isActive }) =>
+  `flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2 ${
+    isActive
+      ? "bg-primary-500/10 text-primary-400"
+      : "text-[var(--cx-text-muted)] hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
+  }`;
+
+function NavItem({ to, label, Icon }) {
+  return (
+    <NavLink to={to} className={linkClass}>
+      <Icon size={16} aria-hidden="true" />
+      {label}
+    </NavLink>
+  );
+}
+
+function LogoutButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--cx-text-muted)] transition-colors hover:bg-[var(--cx-surface-elevated)] hover:text-red-400 lg:py-2"
+    >
+      <LogOut size={16} aria-hidden="true" />
+      Sign out
+    </button>
+  );
+}
+
+function UserMenu({ username, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOutside = (event) => !ref.current?.contains(event.target) && setOpen(false);
+    const closeOnEscape = (event) => event.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-[var(--cx-border)] bg-[var(--cx-surface)]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          {/* Logo */}
-          <Link
-            to="/"
-            className="text-xl font-bold tracking-tight transition-opacity hover:opacity-80"
-          >
-            Calori<span className="text-primary-400">X</span>
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-colors hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
+      >
+        <User size={16} aria-hidden="true" />
+        <span className="max-w-32 truncate">{username}</span>
+        <ChevronDown size={14} aria-hidden="true" className={open ? "rotate-180" : ""} />
+      </button>
+      {open && (
+        <div
+          onClick={() => setOpen(false)}
+          className="absolute end-0 z-20 mt-2 w-44 rounded-xl border border-[var(--cx-border)] bg-[var(--cx-surface)] p-1.5 shadow-xl"
+        >
+          <NavItem to="/profile" label="Profile" Icon={User} />
+          <LogoutButton onClick={onLogout} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GuestLinks() {
+  return (
+    <>
+      <NavLink to="/login" className={linkClass}>
+        Sign in
+      </NavLink>
+      <Link to="/register" className="cx-btn-primary !px-4 !py-2">
+        Get started
+      </Link>
+    </>
+  );
+}
+
+export default function MainLayout() {
+  const { isAuthenticated, loading, user, logout } = useAuth();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // A new page starts at the top, with the menu closed.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setMenuOpen(false);
+  }
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.title = TITLES[pathname] ? `${TITLES[pathname]} – CaloriX` : "CaloriX";
+  }, [pathname]);
+
+  const signedIn = isAuthenticated || loading;
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main"
+        className="sr-only z-[60] rounded-lg bg-primary-500 px-4 py-2 font-semibold text-primary-950 focus:not-sr-only focus:fixed focus:start-4 focus:top-3"
+      >
+        Skip to content
+      </a>
+
+      <header className="sticky top-0 z-40 border-b border-[var(--cx-border)] bg-[var(--cx-surface)]/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" aria-label="CaloriX home" className="rounded-lg transition-opacity hover:opacity-80">
+            <Logo />
           </Link>
 
-          {/* Navigation */}
-          <nav className="hidden md:flex items-center gap-3">
-            {isAuthenticated ? (
+          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+            {signedIn ? (
               <>
-                <Link
-                  to="/dashboard"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-all hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
-                >
-                  <LayoutDashboard size={16} />
-                  Dashboard
-                </Link>
-
-                <Link
-                  to="/meals"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-all hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
-                >
-                  <UtensilsCrossed size={16} />
-                  Meals
-                </Link>
-
-                <Link
-                  to="/ai-assistant"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-all hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
-                >
-                  <Sparkles size={16} />
-                  AI Vision
-                </Link>
-
-                <Link
-                  to="/ai-chat"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-all hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
-                >
-                  <Sparkles size={16} />
-                  AI Coach
-                </Link>
-
-                <Link
-                  to="/metrics"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-all hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
-                >
-                  <ChartBar size={16} />
-                  Metrics
-                </Link>
-
-                <div className="mx-1 h-5 w-px bg-[var(--cx-border)]" />
-
-                <details className="relative">
-                  <summary className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-all hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400 [&::-webkit-details-marker]:hidden">
-                    <User size={14} />
-                    <span>{user?.username ?? ""}</span>
-                    <ChevronDown size={14} />
-                  </summary>
-
-                  <div className="absolute right-0 z-20 mt-2 w-40 rounded-2xl border border-[var(--cx-border)] bg-[var(--cx-surface)] shadow-lg">
-                    <Link
-                      to="/profile"
-                      className="flex w-full items-center gap-2 rounded-t-2xl px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-colors hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
-                    >
-                      <User size={16} />
-                      Profile
-                    </Link>
-                    <button
-                      id="nav-logout"
-                      onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-b-2xl px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-colors hover:bg-[var(--cx-surface-elevated)] hover:text-red-400"
-                    >
-                      <LogOut size={16} />
-                      Logout
-                    </button>
-                  </div>
-                </details>
+                {NAV.map((item) => (
+                  <NavItem key={item.to} {...item} />
+                ))}
+                <div className="mx-2 h-5 w-px bg-[var(--cx-border)]" />
+                <UserMenu username={user?.username ?? "Account"} onLogout={logout} />
               </>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--cx-text-muted)] transition-all hover:bg-[var(--cx-surface-elevated)] hover:text-primary-400"
-                >
-                  Sign in
-                </Link>
-
-                <Link
-                  to="/register"
-                  className="cx-btn-primary !px-4 !py-2 text-sm"
-                >
-                  Get Started
-                </Link>
-              </>
+              <GuestLinks />
             )}
           </nav>
+
           <button
+            type="button"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden rounded-lg p-2"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className="cx-icon-btn lg:hidden"
           >
             {menuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
+        </div>
 
-          </div>
-
-          {menuOpen && (
-            <div className="md:hidden border-t border-[var(--cx-border)] bg-[var(--cx-surface)]">
-              <div className="flex flex-col p-4 gap-2">
-
-                {isAuthenticated ? (
-                  <>
-                    {/* Dashboard */}
-                    <Link
-                      to="/dashboard"
-                      onClick={() => setMenuOpen(false)}
-                      className="rounded-lg px-3 py-2 hover:bg-[var(--cx-surface-elevated)]"
-                    >
-                      Dashboard
-                    </Link>
-
-                    <Link
-                      to="/meals"
-                      onClick={() => setMenuOpen(false)}
-                      className="rounded-lg px-3 py-2 hover:bg-[var(--cx-surface-elevated)]"
-                    >
-                      Meals
-                    </Link>
-
-                    <Link
-                      to="/ai-assistant"
-                      onClick={() => setMenuOpen(false)}
-                      className="rounded-lg px-3 py-2 hover:bg-[var(--cx-surface-elevated)]"
-                    >
-                      AI Vision
-                    </Link>
-
-                    <Link
-                      to="/ai-chat"
-                      onClick={() => setMenuOpen(false)}
-                      className="rounded-lg px-3 py-2 hover:bg-[var(--cx-surface-elevated)]"
-                    >
-                      AI Coach
-                    </Link>
-
-                    <Link
-                      to="/metrics"
-                      onClick={() => setMenuOpen(false)}
-                      className="rounded-lg px-3 py-2 hover:bg-[var(--cx-surface-elevated)]"
-                    >
-                      Metrics
-                    </Link>
-
-                    <div className="my-2 border-t border-[var(--cx-border)]" />
-
-                    <Link
-                      to="/profile"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-[var(--cx-surface-elevated)]"
-                    >
-                      <User size={16} />
-                      Profile
-                    </Link>
-
-                    <button
-                      onClick={() => {
-                        setMenuOpen(false);
-                        handleLogout();
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-[var(--cx-surface-elevated)] hover:text-red-400"
-                    >
-                      <LogOut size={16} />
-                      Logout
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to="/login"
-                      onClick={() => setMenuOpen(false)}
-                      className="rounded-lg px-3 py-2 hover:bg-[var(--cx-surface-elevated)]"
-                    >
-                      Sign in
-                    </Link>
-
-                    <Link
-                      to="/register"
-                      onClick={() => setMenuOpen(false)}
-                      className="cx-btn-primary text-center"
-                    >
-                      Get Started
-                    </Link>
-                  </>
-                )}
-
-              </div>
-
-            </div>
-          )}
+        {menuOpen && (
+          <nav
+            id="mobile-menu"
+            aria-label="Main"
+            className="flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto border-t border-[var(--cx-border)] p-4 lg:hidden"
+          >
+            {signedIn ? (
+              <>
+                {NAV.map((item) => (
+                  <NavItem key={item.to} {...item} />
+                ))}
+                <div className="my-2 border-t border-[var(--cx-border)]" />
+                <NavItem to="/profile" label="Profile" Icon={User} />
+                <LogoutButton onClick={logout} />
+              </>
+            ) : (
+              <GuestLinks />
+            )}
+          </nav>
+        )}
       </header>
+      <ServerWaking />
 
-      {/* Page Content */}
-      <main className="flex-1">
-        <Outlet />
+      <main id="main" className="flex flex-1 flex-col">
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
-      {/* Footer */}
-      {location.pathname !== "/ai-chat" && (
-        <footer className="border-t border-[var(--cx-border)] py-6 text-center text-sm text-[var(--cx-text-muted)]">
-          © {new Date().getFullYear()} CaloriX. All rights reserved.
+      {pathname !== "/ai-chat" && (
+        <footer className="border-t border-[var(--cx-border)] px-4 py-6 text-center text-sm text-[var(--cx-text-muted)]">
+          © {new Date().getFullYear()} CaloriX. Estimates for general wellness, not medical advice.
         </footer>
       )}
     </div>

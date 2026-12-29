@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database.session import get_db
-from app.schemas.profile import ProfileSave, ProfileResponse
-from app.services.profile_service import ProfileService
 from app.auth.dependencies import get_current_user
+from app.database.session import get_db
 from app.models.user import User
+from app.schemas.profile import ProfileResponse, ProfileSave
+from app.services.profile_service import ProfileService
 
 router = APIRouter()
 
@@ -15,7 +15,7 @@ router = APIRouter()
     response_model=ProfileResponse,
     summary="Get user profile and calorie calculation metrics",
 )
-async def get_profile(
+def get_profile(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -34,7 +34,7 @@ async def get_profile(
     response_model=ProfileResponse,
     summary="Create or update user profile and recalculate macros",
 )
-async def save_profile(
+def save_profile(
     payload: ProfileSave,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),

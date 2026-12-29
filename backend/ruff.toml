@@ -1,0 +1,9 @@
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]  # Depends(...) in defaults is how FastAPI works
+
+[lint.per-file-ignores]
+"app/models/*" = ["E501"]

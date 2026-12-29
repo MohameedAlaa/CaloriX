@@ -1,258 +1,110 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AccountSettings from "../components/AccountSettings";
+import Field from "../components/ui/Field";
+import Notice from "../components/ui/Notice";
+import Spinner, { PageLoader } from "../components/ui/Spinner";
+import { useToast } from "../components/ui/Toast";
+import useLoad from "../hooks/useLoad";
+import { errorMessage } from "../lib/errors";
+import { formatNumber } from "../lib/nutrition";
 import profileService from "../services/profileService";
+
+const EMPTY = { age: "", gender: "Male", height_cm: "", weight_kg: "", activity_level: "Sedentary", goal: "Maintenance" };
+const FIELDS = Object.keys(EMPTY);
+
+const loadProfile = () =>
+  profileService.getProfile().catch((err) => {
+    if (err.response?.status === 404) return EMPTY;
+    throw err;
+  });
 
 export default function Profile() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const toast = useToast();
+  const { data, error: loadError, loading, reload } = useLoad(loadProfile);
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const [form, setForm] = useState({
-    age: "",
-    gender: "Male",
-    height_cm: "",
-    weight_kg: "",
-    activity_level: "Sedentary",
-    goal: "Maintenance",
-  });
 
   useEffect(() => {
-    async function loadProfile() {
-      try {
-        const data = await profileService.getProfile();
-        setForm({
-          age: data.age,
-          gender: data.gender,
-          height_cm: data.height_cm,
-          weight_kg: data.weight_kg,
-          activity_level: data.activity_level,
-          goal: data.goal,
-        });
-      } catch (err) {
-        // 404 is expected if profile hasn't been set up yet
-        if (err.response?.status !== 404) {
-          setError("Failed to load profile. Please try refreshing.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadProfile();
-  }, []);
+    if (data) setForm(Object.fromEntries(FIELDS.map((key) => [key, data[key]])));
+  }, [data]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: name === "age" || name === "height_cm" || name === "weight_kg"
-        ? value === "" ? "" : Number(value)
-        : value,
-    }));
-    if (error) setError("");
-    if (success) setSuccess("");
-  };
+  const bind = (key) => ({
+    value: form[key],
+    onChange: (event) => setForm({ ...form, [key]: event.target.value }),
+  });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
     setError("");
-    setSuccess("");
-
-    // Client-side checks
-    if (!form.age || form.age < 1 || form.age > 120) {
-      setError("Please enter a valid age between 1 and 120.");
-      setSubmitting(false);
-      return;
-    }
-    if (!form.height_cm || form.height_cm < 30 || form.height_cm > 300) {
-      setError("Please enter a valid height in cm.");
-      setSubmitting(false);
-      return;
-    }
-    if (!form.weight_kg || form.weight_kg < 10 || form.weight_kg > 500) {
-      setError("Please enter a valid weight in kg.");
-      setSubmitting(false);
-      return;
-    }
-
     try {
-      await profileService.saveProfile(form);
-      setSuccess("Profile updated successfully!");
-      setTimeout(() => {
-        navigate("/dashboard");
-      }, 1500);
+      const saved = await profileService.saveProfile({
+        ...form,
+        age: Number(form.age),
+        height_cm: Number(form.height_cm),
+        weight_kg: Number(form.weight_kg),
+      });
+      toast(`Saved. Your daily target is ${formatNumber(saved.daily_calorie_target)} kcal.`);
+      navigate("/dashboard");
     } catch (err) {
-      setError(
-        err.response?.data?.detail || "Failed to save profile. Please check inputs."
-      );
-    } finally {
-      setSubmitting(false);
+      setError(errorMessage(err, "Your profile could not be saved. Please try again."));
+      setSaving(false);
     }
   };
 
-  if (loading) {
+  if (!form) {
+    if (loading || data) return <PageLoader label="Loading your profile…" />;
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary-500/30 border-t-primary-500" />
-          <p className="text-sm text-[var(--cx-text-muted)]">Loading profile details…</p>
-        </div>
+      <div className="mx-auto w-full max-w-xl px-4 py-20">
+        <Notice onRetry={reload}>{errorMessage(loadError, "Your profile could not be loaded.")}</Notice>
       </div>
     );
   }
 
   return (
-    <section className="mx-auto max-w-2xl px-6 py-12">
-      {/* ── Header ─────────────────────────────────────────────── */}
+    <section className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Calculate Your Targets
-        </h1>
-        <p className="mt-2 text-[var(--cx-text-muted)]">
-          Complete your profile parameters to set accurate BMR, TDEE, and macros goals.
-        </p>
+        <h1 className="text-3xl font-bold tracking-tight">Your profile</h1>
+        <p className="cx-muted mt-2">Used to work out your daily calorie and macro targets.</p>
       </div>
 
-      {/* ── Card ───────────────────────────────────────────────── */}
-      <div className="cx-card relative overflow-hidden">
-        {/* Design details */}
-        <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-primary-500/5 blur-2xl" />
-
-        {error && (
-          <div className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="mb-5 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-400">
-            {success}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Gender & Age */}
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]">
-                Gender
-              </label>
-              <select
-                name="gender"
-                value={form.gender}
-                onChange={handleChange}
-                className="cx-input bg-[var(--cx-surface-elevated)]"
-              >
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]">
-                Age (years)
-              </label>
-              <input
-                type="number"
-                name="age"
-                required
-                placeholder="25"
-                value={form.age}
-                onChange={handleChange}
-                className="cx-input"
-              />
-            </div>
-          </div>
-
-          {/* Height & Weight */}
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]">
-                Height (cm)
-              </label>
-              <input
-                type="number"
-                name="height_cm"
-                required
-                placeholder="175"
-                value={form.height_cm}
-                onChange={handleChange}
-                className="cx-input"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]">
-                Weight (kg)
-              </label>
-              <input
-                type="number"
-                name="weight_kg"
-                required
-                placeholder="70"
-                step="0.1"
-                value={form.weight_kg}
-                onChange={handleChange}
-                className="cx-input"
-              />
-            </div>
-          </div>
-
-          {/* Activity Level */}
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]">
-              Activity Level
-            </label>
-            <select
-              name="activity_level"
-              value={form.activity_level}
-              onChange={handleChange}
-              className="cx-input bg-[var(--cx-surface-elevated)]"
-            >
-              <option value="Sedentary">Sedentary (Little/no exercise)</option>
-              <option value="Lightly Active">Lightly Active (1-3 days/week)</option>
-              <option value="Moderately Active">Moderately Active (3-5 days/week)</option>
-              <option value="Very Active">Very Active (6-7 days/week)</option>
-              <option value="Extra Active">Extra Active (Hard physical labor/daily training)</option>
-            </select>
-          </div>
-
-          {/* Goal */}
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-[var(--cx-text-muted)]">
-              Fitness Goal
-            </label>
-            <select
-              name="goal"
-              value={form.goal}
-              onChange={handleChange}
-              className="cx-input bg-[var(--cx-surface-elevated)]"
-            >
-              <option value="Weight Loss">Weight Loss (Caloric deficit)</option>
-              <option value="Maintenance">Maintenance (TDEE balance)</option>
-              <option value="Muscle Gain">Muscle Gain (Caloric surplus)</option>
-            </select>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center justify-end gap-3 pt-4">
-            <button
-              type="button"
-              onClick={() => navigate("/dashboard")}
-              className="cx-btn-ghost !py-2.5 !px-5"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="cx-btn-primary !py-2.5 !px-5 disabled:opacity-50"
-            >
-              {submitting ? "Calculating targets…" : "Save & Calculate"}
-            </button>
-          </div>
-        </form>
-      </div>
+      <form onSubmit={handleSubmit} className="cx-card space-y-5">
+        <Notice>{error}</Notice>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label="Sex" hint="The formula differs for men and women" {...bind("gender")}>
+            <option>Male</option>
+            <option>Female</option>
+          </Field>
+          <Field label="Age (years)" type="number" inputMode="numeric" required min="13" max="120" placeholder="25" {...bind("age")} />
+          <Field label="Height (cm)" type="number" inputMode="decimal" required min="100" max="250" step="any" placeholder="175" {...bind("height_cm")} />
+          <Field label="Weight (kg)" type="number" inputMode="decimal" required min="25" max="400" step="any" placeholder="70" {...bind("weight_kg")} />
+        </div>
+        <Field label="Activity level" {...bind("activity_level")}>
+          <option value="Sedentary">Sedentary (little or no exercise)</option>
+          <option value="Lightly Active">Lightly active (1-3 days a week)</option>
+          <option value="Moderately Active">Moderately active (3-5 days a week)</option>
+          <option value="Very Active">Very active (6-7 days a week)</option>
+          <option value="Extra Active">Extra active (physical job or daily training)</option>
+        </Field>
+        <Field label="Goal" {...bind("goal")}>
+          <option value="Weight Loss">Weight loss (500 kcal below what you burn)</option>
+          <option value="Maintenance">Maintenance (as much as you burn)</option>
+          <option value="Muscle Gain">Muscle gain (300 kcal above what you burn)</option>
+        </Field>
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={() => navigate(-1)} className="cx-btn-ghost">
+            Cancel
+          </button>
+          <button type="submit" disabled={saving} className="cx-btn-primary">
+            {saving && <Spinner />}
+            Save
+          </button>
+        </div>
+      </form>
+      <AccountSettings />
     </section>
   );
 }

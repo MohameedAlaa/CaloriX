@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.user_profile import UserProfile
@@ -49,9 +50,7 @@ class ProfileService:
         return tdee
 
     @staticmethod
-    def calculate_macros(
-        calorie_target: float, weight_kg: float
-    ) -> tuple[float, float, float]:
+    def calculate_macros(calorie_target: float, weight_kg: float) -> tuple[float, float, float]:
         """
         Calculates daily target macros (Protein, Fat, Carbs) in grams.
         - Protein: 2.0g per kg of body weight (4 kcal/g). Capped at 45% of total calories.
@@ -83,60 +82,47 @@ class ProfileService:
     @staticmethod
     def get_by_user_id(db: Session, user_id: int) -> UserProfile | None:
         """Retrieve user profile by user id."""
-        return db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
+        return db.scalar(select(UserProfile).where(UserProfile.user_id == user_id))
 
     @staticmethod
-    def save_profile(
-        db: Session, user_id: int, payload: ProfileSave
-    ) -> UserProfile:
-        """
-        Create or update a user's profile, runs calculations, and persists to DB.
-        """
-        # Run BMR, TDEE, calorie target and macro target calculations
+    def _recalculate(profile: UserProfile) -> None:
+        """Refresh every derived value from the profile's inputs."""
         bmr = ProfileService.calculate_bmr(
-            payload.weight_kg, payload.height_cm, payload.age, payload.gender
+            profile.weight_kg, profile.height_cm, profile.age, profile.gender
         )
-        tdee = ProfileService.calculate_tdee(bmr, payload.activity_level)
-        calorie_target = ProfileService.calculate_calorie_target(tdee, payload.goal)
+        tdee = ProfileService.calculate_tdee(bmr, profile.activity_level)
+        calorie_target = ProfileService.calculate_calorie_target(tdee, profile.goal)
         protein_g, fat_g, carb_g = ProfileService.calculate_macros(
-            calorie_target, payload.weight_kg
+            calorie_target, profile.weight_kg
         )
+        profile.bmr = round(bmr, 1)
+        profile.tdee = round(tdee, 1)
+        profile.daily_calorie_target = round(calorie_target, 1)
+        profile.protein_target_g = protein_g
+        profile.fat_target_g = fat_g
+        profile.carb_target_g = carb_g
 
+    @staticmethod
+    def save_profile(db: Session, user_id: int, payload: ProfileSave) -> UserProfile:
+        """Create or update a user's profile and recompute its targets."""
         profile = ProfileService.get_by_user_id(db, user_id)
-
         if not profile:
-            # Create new profile
-            profile = UserProfile(
-                user_id=user_id,
-                age=payload.age,
-                gender=payload.gender,
-                height_cm=payload.height_cm,
-                weight_kg=payload.weight_kg,
-                activity_level=payload.activity_level,
-                goal=payload.goal,
-                bmr=round(bmr, 1),
-                tdee=round(tdee, 1),
-                daily_calorie_target=round(calorie_target, 1),
-                protein_target_g=protein_g,
-                fat_target_g=fat_g,
-                carb_target_g=carb_g,
-            )
+            profile = UserProfile(user_id=user_id)
             db.add(profile)
-        else:
-            # Update existing profile
-            profile.age = payload.age
-            profile.gender = payload.gender
-            profile.height_cm = payload.height_cm
-            profile.weight_kg = payload.weight_kg
-            profile.activity_level = payload.activity_level
-            profile.goal = payload.goal
-            profile.bmr = round(bmr, 1)
-            profile.tdee = round(tdee, 1)
-            profile.daily_calorie_target = round(calorie_target, 1)
-            profile.protein_target_g = protein_g
-            profile.fat_target_g = fat_g
-            profile.carb_target_g = carb_g
-
+        for key, value in payload.model_dump().items():
+            setattr(profile, key, value)
+        ProfileService._recalculate(profile)
         db.commit()
         db.refresh(profile)
         return profile
+
+    @staticmethod
+    def update_weight(db: Session, user_id: int, weight_kg: float) -> UserProfile | None:
+        """Change only the weight; None if there is no profile yet."""
+        profile = ProfileService.get_by_user_id(db, user_id)
+        if not profile:
+            return None
+        payload = ProfileSave.model_validate(
+            {**{f: getattr(profile, f) for f in ProfileSave.model_fields}, "weight_kg": weight_kg}
+        )
+        return ProfileService.save_profile(db, user_id, payload)

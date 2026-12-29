@@ -1,40 +1,15 @@
 import api from "./api";
 
+/** Foods come from the USDA table; their nutrients are per 100 g. */
 const mlService = {
-  /**
-   * Search for foods by name in the nutrition dataset.
-   * @param {string} query - search text (min 2 chars)
-   * @param {number} [limit=10]
-   * @returns {Promise<{ results: Array }>}
-   */
-  async searchFoods(query, limit = 10) {
-    const res = await api.get(`/ml/foods?q=${encodeURIComponent(query)}&limit=${limit}`);
-    return res.data;
-  },
+  searchFoods: async (q, signal, limit = 8) =>
+    (await api.get("/ml/foods", { params: { q, limit }, signal })).data.results,
 
-  /**
-   * Predict the food category from nutritional features.
-   * @param {object} features - object with feature column keys
-   * @returns {Promise<{ predicted_category: string }>}
-   */
-  async predict(features) {
-    const res = await api.post("/ml/predict", features);
-    return res.data;
-  },
+  /** @returns {Promise<{ predicted_category: string | null, confidence: number }>} */
+  predictCategory: async (food, signal) => (await api.post("/ml/predict", food, { signal })).data,
 
-  /**
-   * Find similar foods from the dataset.
-   * @param {object} features - nutritional features
-   * @param {number} [topK=3]
-   * @returns {Promise<{ results: Array }>}
-   */
-  async getSimilarFoods(features, topK = 3) {
-    const res = await api.post("/ml/similar-foods", {
-      features,
-      top_k: topK,
-    });
-    return res.data;
-  },
+  getSimilarFoods: async (food, signal, top_k = 3) =>
+    (await api.post("/ml/similar-foods", { ...food, top_k }, { signal })).data.results,
 };
 
 export default mlService;

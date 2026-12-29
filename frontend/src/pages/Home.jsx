@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Flame, BarChart3, Target, Lock } from "lucide-react";
+import { Camera, MessageSquare, Search, Target } from "lucide-react";
 
 export default function Home() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
 
   return (
-    <section className="relative mx-auto flex max-w-4xl flex-col items-center justify-center px-6 py-24 text-center">
+    <section className="relative mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center overflow-x-clip px-6 py-16 text-center sm:py-24">
       {/* Decorative background blobs */}
       <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2">
         <div className="h-[500px] w-[800px] rounded-full bg-primary-500/5 blur-[120px]" />
@@ -25,7 +25,7 @@ export default function Home() {
       </div>
 
       {/* Heading */}
-      <h1 className="relative text-5xl font-extrabold leading-tight tracking-tight md:text-6xl lg:text-7xl">
+      <h1 className="relative text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
         Track smarter.{" "}
         <span className="bg-gradient-to-r from-primary-400 via-emerald-400 to-accent-400 bg-clip-text text-transparent">
           Live healthier.
@@ -34,22 +34,22 @@ export default function Home() {
 
       {/* Subheading */}
       <p className="relative mt-6 max-w-2xl text-lg leading-relaxed text-[var(--cx-text-muted)] md:text-xl">
-        CaloriX helps you understand your nutrition with effortless calorie
-        tracking, insightful analytics, and personalised goals.
+        Log meals from 8,000 foods and Egyptian classics like koshari, scan a plate with your camera, and ask an AI
+        coach what to eat next. Every number is measured against your own goal.
       </p>
 
       {/* CTA buttons */}
       <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
-        {isAuthenticated ? (
-          <Link to="/dashboard" className="cx-btn-primary">
+        {isAuthenticated || loading ? (
+          <Link to="/dashboard" className="cx-btn-primary !px-6 !py-3 !text-base">
             Go to Dashboard
           </Link>
         ) : (
           <>
-            <Link to="/register" className="cx-btn-primary">
+            <Link to="/register" className="cx-btn-primary !px-6 !py-3 !text-base">
               Get Started Free
             </Link>
-            <Link to="/login" className="cx-btn-ghost">
+            <Link to="/login" className="cx-btn-ghost !px-6 !py-3 !text-base">
               Sign in
             </Link>
           </>
@@ -59,16 +59,16 @@ export default function Home() {
       {/* Feature pills */}
       <div className="relative mt-16 flex flex-wrap items-center justify-center gap-3">
         {[
-          { label: "Calorie Tracking", Icon: Flame },
-          { label: "Smart Analytics", Icon: BarChart3 },
-          { label: "Custom Goals", Icon: Target },
-          { label: "Secure & Private", Icon: Lock },
+          { label: "8,000 foods", Icon: Search },
+          { label: "Photo analysis", Icon: Camera },
+          { label: "AI nutrition coach", Icon: MessageSquare },
+          { label: "Personal targets", Icon: Target },
         ].map(({ label, Icon }) => (
           <span
             key={label}
             className="flex items-center gap-1.5 rounded-full border border-[var(--cx-border)] bg-[var(--cx-surface)] px-4 py-2 text-sm text-[var(--cx-text-muted)] transition-colors hover:border-primary-500/30 hover:text-primary-400"
           >
-            <Icon size={16} /> {label}
+            <Icon size={16} aria-hidden="true" /> {label}
           </span>
         ))}
       </div>

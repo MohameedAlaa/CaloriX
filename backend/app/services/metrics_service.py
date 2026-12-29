@@ -1,165 +1,216 @@
 from datetime import date, timedelta
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from app.models.meal import Meal
 from app.models.user_profile import UserProfile
 from app.schemas.metrics import (
-    MetricsResponse, StatCard, WeeklyCalorieItem,
-    MacroDistributionItem, GoalProgress, WeeklyInsight, RecentActivityItem
+    DayPoint,
+    Insight,
+    MacroAverage,
+    MetricsRange,
+    MetricsResponse,
+    RecentActivityItem,
 )
+from app.services.meal_service import MealService
+from app.services.profile_service import ProfileService
+
+RANGE_DAYS: dict[MetricsRange, int] = {"7D": 7, "30D": 30, "90D": 90}
+
+# A day counts as "on target" within 10% of the calorie goal, in either
+# direction: eating far too little is not success.
+TARGET_TOLERANCE = 0.10
+
 
 class MetricsService:
     @staticmethod
-    def get_metrics(db: Session, user_id: int, range_str: str) -> MetricsResponse:
-        days = 7
-        if range_str == "30D":
-            days = 30
-        elif range_str == "90D":
-            days = 90
+    def get_metrics(
+        db: Session, user_id: int, range_key: MetricsRange, today: date
+    ) -> MetricsResponse:
+        days = RANGE_DAYS[range_key]
+        start = today - timedelta(days=days - 1)
+        meals = MealService.get_meals_between(db, user_id, start, today)
+        profile = ProfileService.get_by_user_id(db, user_id)
 
-        end_date = date.today()
-        start_date = end_date - timedelta(days=days - 1)
-
-        meals = db.query(Meal).filter(
-            Meal.user_id == user_id,
-            Meal.meal_date >= start_date,
-            Meal.meal_date <= end_date
-        ).all()
-
-        profile = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
-        # Use only fields that exist on UserProfile:
-        # age, gender, height_cm, weight_kg, activity_level, goal,
-        # bmr, tdee, daily_calorie_target, protein_target_g, fat_target_g, carb_target_g
-        target_calories = profile.daily_calorie_target if profile else 2000.0
-        target_protein  = profile.protein_target_g if profile else 150.0
-        current_weight  = profile.weight_kg if profile else None   # actual field name
-
-        # ── Daily totals ─────────────────────────────────────────────
-        daily_totals = {}
-        for i in range(days):
-            d = start_date + timedelta(days=i)
-            daily_totals[d] = {"calories": 0, "protein": 0.0, "carbs": 0.0, "fat": 0.0, "logged": False}
-
-        total_calories = 0
-        total_protein  = 0.0
-        total_carbs    = 0.0
-        total_fat      = 0.0
-        days_logged    = 0
-        meals_logged_count = len(meals)
-
+        calories_by_day: dict[date, int] = {}
         for meal in meals:
-            d = meal.meal_date
-            if d in daily_totals:
-                # Meal model actual fields: calories, protein, carbs, fat, food_name
-                daily_totals[d]["calories"] += meal.calories
-                daily_totals[d]["protein"]  += meal.protein
-                daily_totals[d]["carbs"]    += meal.carbs
-                daily_totals[d]["fat"]      += meal.fat
-                if not daily_totals[d]["logged"]:
-                    daily_totals[d]["logged"] = True
-                    days_logged += 1
+            calories_by_day[meal.meal_date] = calories_by_day.get(meal.meal_date, 0) + meal.calories
+        days_logged = len(calories_by_day)
+        per_day = max(days_logged, 1)
 
-                total_calories += meal.calories
-                total_protein  += meal.protein
-                total_carbs    += meal.carbs
-                total_fat      += meal.fat
-
-        # ── Averages ─────────────────────────────────────────────────
-        avg_calories = int(total_calories / days_logged) if days_logged > 0 else 0
-        avg_protein  = total_protein / days_logged if days_logged > 0 else 0.0
-        avg_carbs    = total_carbs / days_logged if days_logged > 0 else 0.0
-        avg_fat      = total_fat / days_logged if days_logged > 0 else 0.0
-
-        # ── Goal completion (days within 110% of calorie target) ──────
-        days_met_target = sum(
-            1 for v in daily_totals.values()
-            if 0 < v["calories"] <= target_calories * 1.1
-        )
-        goal_completion = int((days_met_target / days) * 100) if days > 0 else 0
-
-        # ── Streak (consecutive logged days counting backwards) ───────
-        streak = 0
-        for i in range(days - 1, -1, -1):
-            d = start_date + timedelta(days=i)
-            if daily_totals[d]["logged"]:
-                streak += 1
-            else:
-                break
-
-        # ── Stat cards ───────────────────────────────────────────────
-        cards = [
-            StatCard(title="Average Calories", value=str(avg_calories), unit="kcal"),
-            StatCard(title="Goal Completion",  value=str(goal_completion), unit="%"),
-            StatCard(title=f"{range_str} Streak", value=str(streak), unit="days"),
-            StatCard(title="Meals Logged",     value=str(meals_logged_count), unit=""),
-        ]
-
-        # ── Last-7-day calorie bar chart (always 7 bars) ─────────────
-        weekly_calories = []
-        for i in range(7):
-            d = end_date - timedelta(days=6 - i)
-            cals = daily_totals.get(d, {}).get("calories", 0)
-            weekly_calories.append(WeeklyCalorieItem(day=d.strftime("%a"), calories=int(cals)))
-
-        # ── Macro distribution ───────────────────────────────────────
-        total_macros = total_protein + total_carbs + total_fat
-        if total_macros > 0:
-            p_pct = int((total_protein / total_macros) * 100)
-            c_pct = int((total_carbs / total_macros) * 100)
-            f_pct = int((total_fat / total_macros) * 100)
-        else:
-            p_pct = c_pct = f_pct = 0
-
-        macros = [
-            MacroDistributionItem(name="Protein",       grams=int(avg_protein), percent=p_pct),
-            MacroDistributionItem(name="Carbohydrates", grams=int(avg_carbs),   percent=c_pct),
-            MacroDistributionItem(name="Fat",           grams=int(avg_fat),     percent=f_pct),
-        ]
-
-        # ── Goal progress ─────────────────────────────────────────────
-        # target_weight does not exist on UserProfile; use calorie-goal adherence instead
-        if target_calories > 0 and avg_calories > 0:
-            progress_pct = min(100, int((avg_calories / target_calories) * 100))
-        else:
-            progress_pct = 0
-
-        goal_progress = GoalProgress(
-            current_weight=current_weight,
-            target_weight=None,       # field does not exist in UserProfile
-            progress_pct=progress_pct,
-            estimated_time="N/A"
-        )
-
-        # ── Insights ─────────────────────────────────────────────────
-        insights = [
-            WeeklyInsight(
-                title="Goal achieved",
-                description=f"You stayed within your calorie target for {days_met_target} of the last {days} days.",
-                type="success"
+        average_calories = round(sum(calories_by_day.values()) / per_day)
+        target = profile.daily_calorie_target if profile else None
+        days_on_target = (
+            sum(
+                abs(calories - target) <= target * TARGET_TOLERANCE
+                for calories in calories_by_day.values()
             )
-        ]
-        if avg_protein > target_protein:
-            insights.append(WeeklyInsight(
-                title="Protein Intake",
-                description="Your average protein intake is looking great this period.",
-                type="info"
-            ))
+            if target
+            else 0
+        )
 
-        # ── Recent activity ───────────────────────────────────────────
-        recent_meals = sorted(meals, key=lambda m: (m.meal_date, m.id), reverse=True)[:4]
-        recent_activity = []
-        for rm in recent_meals:
-            time_label = "Today" if rm.meal_date == end_date else rm.meal_date.strftime("%b %d")
-            recent_activity.append(RecentActivityItem(
-                title=rm.food_name,       # actual field name (not 'name')
-                time_label=time_label,
-                calories=int(rm.calories)
-            ))
+        macros = MetricsService._macros(meals, per_day, profile)
+        streak = MetricsService._streak(db, user_id, today)
+        recent = sorted(meals, key=lambda m: (m.meal_date, m.id), reverse=True)[:5]
 
         return MetricsResponse(
-            cards=cards,
-            weekly_calories=weekly_calories,
+            days=days,
+            days_logged=days_logged,
+            meals_logged=len(meals),
+            average_calories=average_calories,
+            target_calories=round(target) if target else None,
+            days_on_target=days_on_target,
+            streak=streak,
+            goal=profile.goal if profile else None,
+            current_weight_kg=profile.weight_kg if profile else None,
+            daily=[
+                DayPoint(
+                    date=day, calories=calories_by_day.get(day, 0), logged=day in calories_by_day
+                )
+                for day in (start + timedelta(days=i) for i in range(days))
+            ],
             macros=macros,
-            goal_progress=goal_progress,
-            insights=insights,
-            recent_activity=recent_activity,
+            insights=MetricsService._insights(
+                days, days_logged, days_on_target, average_calories, macros, profile
+            ),
+            recent_activity=[
+                RecentActivityItem(
+                    id=m.id, title=m.food_name, meal_date=m.meal_date, calories=m.calories
+                )
+                for m in recent
+            ],
         )
+
+    @staticmethod
+    def _macros(meals: list[Meal], per_day: int, profile: UserProfile | None) -> list[MacroAverage]:
+        # name, average grams per day, kcal per gram, target grams
+        rows = [
+            (
+                "Protein",
+                sum(m.protein for m in meals) / per_day,
+                4,
+                profile.protein_target_g if profile else None,
+            ),
+            (
+                "Carbohydrates",
+                sum(m.carbs for m in meals) / per_day,
+                4,
+                profile.carb_target_g if profile else None,
+            ),
+            (
+                "Fat",
+                sum(m.fat for m in meals) / per_day,
+                9,
+                profile.fat_target_g if profile else None,
+            ),
+        ]
+        energy = sum(grams * kcal for _, grams, kcal, _ in rows)
+        return [
+            MacroAverage(
+                name=name,
+                grams=round(grams),
+                percent=round(grams * kcal / energy * 100) if energy else 0,
+                target_grams=round(goal) if goal is not None else None,
+            )
+            for name, grams, kcal, goal in rows
+        ]
+
+    @staticmethod
+    def _streak(db: Session, user_id: int, today: date) -> int:
+        """Consecutive logged days up to now.
+
+        Today only extends the streak; not having logged breakfast yet must
+        not reset it to zero.
+        """
+        logged = set(
+            db.scalars(
+                select(Meal.meal_date)
+                .where(Meal.user_id == user_id, Meal.meal_date <= today)
+                .distinct()
+            )
+        )
+        day = today if today in logged else today - timedelta(days=1)
+        streak = 0
+        while day in logged:
+            streak += 1
+            day -= timedelta(days=1)
+        return streak
+
+    @staticmethod
+    def _insights(
+        days: int,
+        days_logged: int,
+        days_on_target: int,
+        average_calories: int,
+        macros: list[MacroAverage],
+        profile: UserProfile | None,
+    ) -> list[Insight]:
+        if days_logged == 0:
+            return []
+        insights: list[Insight] = []
+
+        if profile is None:
+            insights.append(
+                Insight(
+                    title="Set your targets",
+                    description="Complete your profile to compare these numbers with a goal.",
+                    type="info",
+                )
+            )
+        else:
+            target = profile.daily_calorie_target
+            difference = round(average_calories - target)
+            if abs(difference) <= target * TARGET_TOLERANCE:
+                insights.append(
+                    Insight(
+                        title="Calories on track",
+                        description=f"You average {average_calories:,} kcal a day, close to your "
+                        f"{round(target):,} kcal target ({days_on_target} of {days_logged} logged "
+                        "days within 10%).",
+                        type="success",
+                    )
+                )
+            else:
+                direction = "above" if difference > 0 else "below"
+                insights.append(
+                    Insight(
+                        title=f"Calories {direction} target",
+                        description=f"You average {abs(difference):,} kcal a day {direction} your "
+                        f"{round(target):,} kcal target.",
+                        type="warning",
+                    )
+                )
+
+            protein = macros[0]
+            if protein.target_grams:
+                share = protein.grams / protein.target_grams
+                if share >= 0.9:
+                    insights.append(
+                        Insight(
+                            title="Protein goal met",
+                            description=f"{protein.grams} g a day on average against a target of "
+                            f"{protein.target_grams} g.",
+                            type="success",
+                        )
+                    )
+                else:
+                    insights.append(
+                        Insight(
+                            title="Protein is low",
+                            description=f"You are about {protein.target_grams - protein.grams} g a "
+                            "day short of your protein target.",
+                            type="warning",
+                        )
+                    )
+
+        if days_logged < days / 2:
+            insights.append(
+                Insight(
+                    title="Log more often",
+                    description=f"Only {days_logged} of the last {days} days have meals, so these "
+                    "averages may not be representative.",
+                    type="info",
+                )
+            )
+        return insights

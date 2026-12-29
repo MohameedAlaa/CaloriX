@@ -1,308 +1,316 @@
-import { useState, useEffect, useRef } from "react";
-import { Send, Plus, MessageSquare, Trash2 } from "lucide-react";
-import aiChatService from "../services/aiChatService";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import { PanelLeft, Plus, Send, Trash2 } from "lucide-react";
+import Notice from "../components/ui/Notice";
+import Spinner, { PageLoader } from "../components/ui/Spinner";
+import { LogoMark } from "../components/Logo";
+import { errorMessage } from "../lib/errors";
+import aiChatService from "../services/aiChatService";
 
-export default function AIChatPage() {
-  const [sessions, setSessions] = useState([]);
-  const [activeSessionId, setActiveSessionId] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [inputValue, setInputValue] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+const PROMPTS = [
+  "How am I doing today?",
+  "Suggest a high-protein dinner",
+  "Plan my meals for tomorrow",
+  "Log 2 boiled eggs for breakfast",
+];
+const MAX_LENGTH = 4000;
 
-  const quickPrompts = [
-    "Create a healthy meal plan",
-    "Calculate today's calories",
-    "Suggest a high protein meal",
-    "Analyze my food",
-  ];
+function Message({ role, content }) {
+  if (role === "user") {
+    return (
+      <div className="flex justify-end">
+        <p
+          dir="auto"
+          className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-ee-md bg-primary-500/20 px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
+        >
+          {content}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex gap-3">
+      <span
+        aria-hidden="true"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-500 text-xs font-bold text-primary-950"
+      >
+        AI
+      </span>
+      <div dir="auto" className="cx-markdown min-w-0 flex-1 pt-1">
+        <ReactMarkdown>{content}</ReactMarkdown>
+      </div>
+    </div>
+  );
+}
 
-  const messagesEndRef = useRef(null);
+function Welcome({ onPrompt }) {
+  return (
+    <div className="flex flex-col items-center py-8 text-center sm:py-16">
+      <LogoMark size={56} className="mb-4" />
+      <h1 className="text-xl font-semibold">Your nutrition coach</h1>
+      <p className="cx-muted mt-2 max-w-md text-sm">
+        It knows your targets and what you logged today. Ask a question, or tell it what you ate and it logs the meal for
+        you.
+      </p>
+      <div className="mt-8 grid w-full max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+        {PROMPTS.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            onClick={() => onPrompt(prompt)}
+            className="rounded-xl border border-[var(--cx-border)] bg-[var(--cx-surface)] p-4 text-start text-sm font-medium transition-colors hover:border-primary-500/50 hover:bg-primary-500/5"
+          >
+            {prompt}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
+function Composer({ value, onChange, onSend, busy }) {
+  const ref = useRef(null);
+
+  // Grow with the text, up to the CSS max-height.
   useEffect(() => {
-    loadSessions();
-  }, []);
+    ref.current.style.height = "auto";
+    ref.current.style.height = `${ref.current.scrollHeight}px`;
+  }, [value]);
 
-  useEffect(() => {
-    if (activeSessionId) {
-      loadSessionDetails(activeSessionId);
-    }
-  }, [activeSessionId]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const loadSessions = async () => {
-    try {
-      const data = await aiChatService.getSessions();
-      setSessions(data);
-      if (data.length > 0 && !activeSessionId) {
-        setActiveSessionId(data[0].id);
-      }
-    } catch (error) {
-      console.error("Failed to load sessions:", error);
-    }
-  };
-
-  const loadSessionDetails = async (id) => {
-    try {
-      const data = await aiChatService.getSession(id);
-      setMessages(data.messages || []);
-    } catch (error) {
-      console.error("Failed to load session details:", error);
-    }
-  };
-
-  const createNewSession = async () => {
-    try {
-      const newSession = await aiChatService.createSession("New Chat");
-      setSessions([newSession, ...sessions]);
-      setActiveSessionId(newSession.id);
-      setMessages([]);
-      setSidebarOpen(false);
-    } catch (error) {
-      console.error("Failed to create session:", error);
-    }
-  };
-
-  const deleteSession = async (e, id) => {
-    e.stopPropagation();
-    try {
-      await aiChatService.deleteSession(id);
-      setSessions(sessions.filter((s) => s.id !== id));
-      if (activeSessionId === id) {
-        setActiveSessionId(sessions.length > 1 ? sessions.find(s => s.id !== id).id : null);
-        setMessages([]);
-      }
-    } catch (error) {
-      console.error("Failed to delete session:", error);
-    }
-  };
-
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    if (!inputValue.trim() || loading) return;
-
-    let currentSessionId = activeSessionId;
-    if (!currentSessionId) {
-      try {
-        const newSession = await aiChatService.createSession("New Chat");
-        setSessions([newSession, ...sessions]);
-        currentSessionId = newSession.id;
-        setActiveSessionId(currentSessionId);
-      } catch (error) {
-        console.error("Failed to create session:", error);
-        return;
-      }
-    }
-
-    const newMessage = { role: "user", content: inputValue };
-    setMessages([...messages, newMessage]);
-    setInputValue("");
-    setLoading(true);
-
-    try {
-      const aiMessage = await aiChatService.sendMessage(currentSessionId, newMessage.content);
-      setMessages((prev) => [...prev, aiMessage]);
-    } catch (error) {
-      console.error("Failed to send message:", error);
-    } finally {
-      setLoading(false);
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      onSend();
     }
   };
 
   return (
-    <div className="relative flex h-[calc(100vh-4rem)] bg-[var(--cx-bg)] overflow-hidden">
-      {/* Sidebar */}
-      <div
-        className={`
-          fixed md:static
-          md:flex
-          top-16 left-0
-          z-40
-          h-[calc(100vh-4rem)]
-          w-64
-          border-r shadow-xl border-[var(--cx-border)]
-          bg-[var(--cx-surface)]
-          flex flex-col
-          transition-transform duration-300
-          ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
-          md:translate-x-0
-        `}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSend();
+      }}
+      className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-[var(--cx-border)] bg-[var(--cx-surface)] p-2 focus-within:border-primary-500/60"
+    >
+      <textarea
+        ref={ref}
+        rows={1}
+        dir="auto"
+        aria-label="Message"
+        value={value}
+        maxLength={MAX_LENGTH}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Message your coach…"
+        className="max-h-40 flex-1 resize-none bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-[var(--cx-text-muted)]/70 sm:text-sm"
+      />
+      <button type="submit" disabled={busy || !value.trim()} aria-label="Send" className="cx-btn-primary !h-11 !w-11 !p-0">
+        {busy ? <Spinner /> : <Send size={18} />}
+      </button>
+    </form>
+  );
+}
+
+export default function AIChat() {
+  const [sessions, setSessions] = useState(null); // null while loading
+  const [activeId, setActiveId] = useState(null); // null: a new chat, created on the first message
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(null); // { sessionId, text } while waiting for a reply
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const endRef = useRef(null);
+  const activeRef = useRef(null); // the chat on screen, for answers that arrive late
+
+  const show = useCallback((id, list = []) => {
+    activeRef.current = id;
+    setActiveId(id);
+    setMessages(list);
+    setError("");
+    setSidebarOpen(false);
+  }, []);
+
+  const openSession = useCallback(
+    async (id) => {
+      show(id);
+      setOpening(true);
+      try {
+        const session = await aiChatService.getSession(id);
+        if (activeRef.current === id) setMessages(session.messages);
+      } catch (err) {
+        if (activeRef.current === id) setError(errorMessage(err, "This chat could not be opened."));
+      } finally {
+        if (activeRef.current === id) setOpening(false);
+      }
+    },
+    [show],
+  );
+
+  const loadSessions = useCallback(async () => {
+    setError("");
+    try {
+      const list = await aiChatService.getSessions();
+      setSessions(list);
+      if (list.length) await openSession(list[0].id);
+    } catch (err) {
+      setSessions([]);
+      setError(errorMessage(err, "Your chats could not be loaded."));
+    }
+  }, [openSession]);
+
+  useEffect(() => {
+    loadSessions();
+  }, [loadSessions]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, sending]);
+
+  const startNewChat = () => {
+    show(null);
+    setOpening(false);
+  };
+
+  const send = async (text = draft.trim()) => {
+    if (!text || sending) return;
+    setError("");
+    setDraft("");
+    setSending({ sessionId: activeId, text });
+
+    let id = activeId;
+    try {
+      if (id === null) {
+        const session = await aiChatService.createSession();
+        id = session.id;
+        setSessions((list) => [session, ...(list ?? [])]);
+        if (activeRef.current === null) {
+          activeRef.current = id;
+          setActiveId(id);
+        }
+        setSending({ sessionId: id, text });
+      }
+      const { message, session } = await aiChatService.sendMessage(id, text);
+      setSessions((list) => [session, ...list.filter((item) => item.id !== id)]);
+      if (activeRef.current === id) {
+        setMessages((list) => [...list, { id: `sent-${message.id}`, role: "user", content: text }, message]);
+      }
+    } catch (err) {
+      // The server keeps nothing from a failed message, so give the text back.
+      if (activeRef.current === id) {
+        setError(errorMessage(err, "Your message could not be sent."));
+        setDraft((current) => current || text);
+      }
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const deleteSession = async (session) => {
+    if (!window.confirm(`Delete "${session.title}"? This can't be undone.`)) return;
+    try {
+      await aiChatService.deleteSession(session.id);
+      setSessions((list) => list.filter((item) => item.id !== session.id));
+      if (activeRef.current === session.id) startNewChat();
+    } catch (err) {
+      setError(errorMessage(err, "The chat could not be deleted."));
+    }
+  };
+
+  if (sessions === null) return <PageLoader label="Loading your chats…" />;
+
+  const waiting = sending?.sessionId === activeId ? sending : null;
+  return (
+    <div className="relative flex h-[calc(100dvh-4rem-1px)]">
+      {sidebarOpen && (
+        <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 top-16 z-20 bg-black/60 md:hidden" aria-hidden="true" />
+      )}
+      <aside
+        aria-label="Chats"
+        className={`fixed bottom-0 start-0 top-16 z-30 w-72 flex-col border-e border-[var(--cx-border)] bg-[var(--cx-surface)] md:static md:flex md:w-64 ${
+          sidebarOpen ? "flex" : "hidden"
+        }`}
       >
-        <div className="p-4 border-b border-[var(--cx-border)]">
-          <button
-            onClick={createNewSession}
-            className="w-full flex items-center justify-center gap-2 cx-btn-primary py-2 text-sm"
-          >
-            <Plus size={16} /> New Chat
+        <div className="p-3">
+          <button type="button" onClick={startNewChat} className="cx-btn-ghost w-full">
+            <Plus size={16} aria-hidden="true" /> New chat
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-2 space-y-1">
+        <ul className="flex-1 space-y-1 overflow-y-auto p-3 pt-0">
           {sessions.map((session) => (
-            <div
+            <li
               key={session.id}
-              onClick={() => {
-                setActiveSessionId(session.id);
-                setSidebarOpen(false);
-              }}
-              className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors ${
-                activeSessionId === session.id
+              className={`flex items-center rounded-lg transition-colors ${
+                session.id === activeId
                   ? "bg-primary-500/10 text-primary-400"
                   : "text-[var(--cx-text-muted)] hover:bg-[var(--cx-surface-elevated)]"
               }`}
             >
-              <div className="flex items-center gap-2 truncate">
-                <MessageSquare size={16} />
-                <span className="text-sm truncate">{session.title}</span>
-              </div>
               <button
-                onClick={(e) => deleteSession(e, session.id)}
-                className="opacity-0 hover:opacity-100 transition-opacity text-red-400 hover:text-red-500"
+                type="button"
+                onClick={() => openSession(session.id)}
+                aria-current={session.id === activeId}
+                className="min-w-0 flex-1 truncate py-2.5 ps-3 text-start text-sm"
+                dir="auto"
+              >
+                {session.title}
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteSession(session)}
+                aria-label={`Delete ${session.title}`}
+                className="cx-icon-btn !h-9 !w-9 hover:!text-red-400"
               >
                 <Trash2 size={14} />
               </button>
-            </div>
+            </li>
           ))}
+          {!sessions.length && <li className="cx-muted px-3 py-2 text-sm">Your chats appear here.</li>}
+        </ul>
+      </aside>
+
+      <section aria-label="Conversation" className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-2 border-b border-[var(--cx-border)] px-2 py-1.5 md:hidden">
+          <button type="button" onClick={() => setSidebarOpen(true)} className="cx-icon-btn" aria-label="Show chats">
+            <PanelLeft size={18} />
+          </button>
+          <p className="min-w-0 flex-1 truncate text-sm font-medium" dir="auto">
+            {sessions.find((session) => session.id === activeId)?.title ?? "New chat"}
+          </p>
+          <button type="button" onClick={startNewChat} className="cx-icon-btn" aria-label="New chat">
+            <Plus size={18} />
+          </button>
         </div>
-      </div>
 
-      {/* Main Chat Area */}
-      {/* Mobile Overlay */}
-      {sidebarOpen && (
-        <div
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 top-16 z-30 bg-black/50 md:hidden"
-        />
-      )}
-      <div className="md:hidden p-3 border-b border-[var(--cx-border)]">
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className="cx-btn-secondary"
-        >
-          Chats
-        </button>
-      </div>
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="w-full max-w-5xl mx-auto space-y-6">
-            {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center mt-20 text-[var(--cx-text-muted)]">
-                <div className="mb-4 rounded-full bg-[var(--cx-surface-elevated)] p-4">
-                  <MessageSquare className="h-8 w-8 text-primary-400/50" />
-                </div>
-                <h3 className="text-lg font-medium text-[var(--cx-text)]">
-                  How can I help you today?
-                </h3>
-                <p className="mt-2 text-sm max-w-md">
-                  I am your AI Nutrition Coach. Ask me about your diet, ask for meal plans, or tell me to log a meal for you.
+        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+          <div className="mx-auto w-full max-w-3xl space-y-6" aria-live="polite">
+            {opening && (
+              <p role="status" className="flex justify-center py-10">
+                <Spinner size={24} className="text-primary-500" />
+                <span className="sr-only">Opening chat</span>
+              </p>
+            )}
+            {!opening && !messages.length && !waiting && !error && <Welcome onPrompt={send} />}
+            {messages.map((message) => (
+              <Message key={message.id} role={message.role} content={message.content} />
+            ))}
+            {waiting && (
+              <>
+                <Message role="user" content={waiting.text} />
+                <p className="cx-muted flex items-center gap-2 text-sm">
+                  <Spinner className="text-primary-400" /> Your coach is typing…
                 </p>
-                <div className="mt-8 grid w-full max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
-                  {quickPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      onClick={() => setInputValue(prompt)}
-                      className="rounded-2xl border border-[var(--cx-border)] bg-[var(--cx-surface-elevated)] p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-500/10"
-                    >
-                      <p className="font-medium text-[var(--cx-text)]">
-                        {prompt}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              messages.map((msg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
-                  <div
-                    className={`w-fit max-w-[92%] sm:max-w-[85%] rounded-3xl px-5 py-4 shadow-lg ${
-                      msg.role === "user"
-                        ? "bg-primary-500 text-white"
-                        : "bg-[var(--cx-surface-elevated)] text-[var(--cx-text)] border border-[var(--cx-border)]"
-                    }`}
-                  >
-                    {msg.role === "user" ? (
-                      <>
-                        <div className="mb-1 flex justify-end">
-                            <span className="rounded-full bg-primary-500/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-300">
-                              You
-                            </span>
-                          </div>
-
-                        <p className="whitespace-pre-wrap text-sm">
-                          {msg.content}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <div className="mb-2 flex items-center gap-2">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-500 text-sm font-bold text-white">
-                            AI
-                          </div>
-
-                          <span className="text-sm font-semibold text-[var(--cx-text)]">
-                            Nutrition Coach
-                          </span>
-                        </div>
-
-                        <div className="prose prose-sm prose-invert max-w-none text-sm">
-                          <ReactMarkdown>{msg.content}</ReactMarkdown>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))
+              </>
             )}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="bg-[var(--cx-surface-elevated)] border border-[var(--cx-border)] rounded-3xl px-5 py-4">
-                  <div className="flex space-x-1 items-center h-5">
-                    <div className="w-1.5 h-1.5 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
-                    <div className="w-1.5 h-1.5 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
-                    <div className="w-1.5 h-1.5 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
-                  </div>
-                </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
+            <div ref={endRef} />
           </div>
         </div>
 
-        {/* Input Area */}
-        <div className="border-t border-[var(--cx-border)] bg-[var(--cx-bg)] px-3 pb-4 pt-3">
-          <form
-            onSubmit={handleSendMessage}
-            className="relative mx-auto flex w-full max-w-4xl items-center rounded-3xl border border-[var(--cx-border)] bg-[var(--cx-surface)] p-2 shadow-xl"
-          >
-            <input
-              type="text"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Message AI Coach..."
-              className="flex-1 bg-transparent px-4 py-3 text-sm text-[var(--cx-text)] placeholder-[var(--cx-text-muted)] outline-none"
-              disabled={loading}
-            />
-            <button
-              type="submit"
-              disabled={!inputValue.trim() || loading}
-              className="ml-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary-500 text-white transition-all hover:scale-105 hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Send size={18} />
-            </button>
-          </form>
+        <div className="space-y-3 border-t border-[var(--cx-border)] px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <Notice className="mx-auto max-w-3xl">{error}</Notice>
+          <Composer value={draft} onChange={setDraft} onSend={() => send()} busy={sending !== null} />
         </div>
-      </div>
+      </section>
     </div>
   );
 }

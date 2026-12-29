@@ -1,0 +1,75 @@
+food_name,protein_g,carbs_g,fat_g,food_group
+grilled chicken breast,31,0,3.6,Poultry
+roast turkey,29,0,7,Poultry
+chicken thighs,24,0,11,Poultry
+fried chicken wings,27,8,22,Poultry
+beef steak,26,0,15,Meat
+minced beef,26,0,15,Meat
+lamb chops,25,0,21,Meat
+pork sausage,14,2,28,Meat
+beef burger patty,25,0,17,Meat
+grilled salmon,22,0,13,Fish & Seafood
+canned tuna,26,0,1,Fish & Seafood
+boiled shrimp,24,0,0.3,Fish & Seafood
+baked cod,23,0,0.9,Fish & Seafood
+scrambled eggs,10,1.6,11,Dairy & Eggs
+boiled egg,13,1.1,11,Dairy & Eggs
+greek yogurt,10,3.6,0.4,Dairy & Eggs
+whole milk,3.2,4.8,3.3,Dairy & Eggs
+cheddar cheese,25,1.3,33,Dairy & Eggs
+cottage cheese,11,3.4,4.3,Dairy & Eggs
+steamed broccoli,2.8,7,0.4,Vegetables
+cucumber,0.7,3.6,0.1,Vegetables
+baked potato,2.5,21,0.1,Vegetables
+tomato,0.9,3.9,0.2,Vegetables
+cooked spinach,3,3.8,0.3,Vegetables
+raw carrots,0.9,10,0.2,Vegetables
+apple,0.3,14,0.2,Fruits
+banana,1.1,23,0.3,Fruits
+fresh mango,0.8,15,0.4,Fruits
+orange,0.9,12,0.1,Fruits
+dates,2.5,75,0.4,Fruits
+lentils,9,20,0.4,Legumes
+chickpeas,9,27,2.6,Legumes
+hummus,8,14,10,Legumes
+fava beans,7.6,20,0.4,Legumes
+tofu,8,1.9,4.8,Legumes
+almonds,21,22,50,Nuts & Seeds
+walnuts,15,14,65,Nuts & Seeds
+cashews,18,30,44,Nuts & Seeds
+sunflower seeds,21,20,51,Nuts & Seeds
+white rice,2.7,28,0.3,Grains & Pasta
+spaghetti,5.8,31,0.9,Grains & Pasta
+quinoa,4.4,21,1.9,Grains & Pasta
+couscous,3.8,23,0.2,Grains & Pasta
+corn flakes,7.5,84,0.4,Breakfast Cereals
+oatmeal,2.5,12,1.5,Breakfast Cereals
+granola,14,54,24,Breakfast Cereals
+whole wheat bread,13,41,3.4,Bakery
+croissant,8,46,21,Bakery
+pancakes,6,28,10,Bakery
+chocolate chip cookies,5,64,24,Bakery
+milk chocolate bar,8,59,30,Sweets
+vanilla ice cream,3.5,24,11,Sweets
+honey,0.3,82,0,Sweets
+strawberry jam,0.4,69,0.1,Sweets
+potato chips,7,53,35,Snacks
+popcorn,13,78,4.5,Snacks
+pretzels,10,80,3,Snacks
+cola,0,10.6,0,Beverages
+black coffee,0.1,0,0,Beverages
+green tea,0,0,0,Beverages
+beer,0.5,3.6,0,Beverages
+olive oil,0,0,100,Fats & Oils
+mayonnaise,1,0.6,75,Fats & Oils
+sunflower oil,0,0,100,Fats & Oils
+tomato soup,0.8,7,0.3,Soups & Sauces
+chicken noodle soup,1.6,3.5,0.9,Soups & Sauces
+barbecue sauce,0.8,41,0.6,Soups & Sauces
+ground cumin,18,44,22,Spices & Herbs
+black pepper,10,64,3.3,Spices & Herbs
+pepperoni pizza,11,33,10,Prepared Meals
+cheeseburger,13,28,12,Prepared Meals
+chicken sandwich,14,25,11,Prepared Meals
+beef burrito,8,28,9,Prepared Meals
+mac and cheese,6,20,7,Prepared Meals

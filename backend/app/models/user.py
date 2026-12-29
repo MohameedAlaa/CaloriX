@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime
 
-from sqlalchemy import Integer, String, DateTime, func
+from sqlalchemy import DateTime, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
@@ -11,7 +11,7 @@ class User(Base):
 
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     username: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -27,14 +27,20 @@ class User(Base):
     )
 
     # Relationships
-    profile: Mapped["UserProfile"] = relationship(
+    profile: Mapped["UserProfile"] = relationship(  # noqa: F821
         "UserProfile",
         back_populates="user",
         uselist=False,
         cascade="all, delete-orphan",
     )
-    meals: Mapped[list["Meal"]] = relationship(
+    meals: Mapped[list["Meal"]] = relationship(  # noqa: F821
         "Meal",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    chat_sessions: Mapped[list["ChatSession"]] = relationship(  # noqa: F821
+        "ChatSession",
         back_populates="user",
         cascade="all, delete-orphan",
     )

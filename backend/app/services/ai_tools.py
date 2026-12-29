@@ -1,89 +1,96 @@
+"""Actions the AI coach can take on the user's own data."""
+
+import logging
 from datetime import date
+
+from google.genai import types
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
+
+from app.schemas.meal import MEAL_TYPES, MealCreate
 from app.services.meal_service import MealService
 from app.services.profile_service import ProfileService
-from app.schemas.meal import MealCreate
-from google.generativeai.types import FunctionDeclaration
 
-# Define Tool Schemas that Gemini expects
-TOOLS = [
-    FunctionDeclaration(
-        name="add_meal",
-        description="Log a new meal to the user's meal tracker.",
-        parameters={
-            "type": "object",
-            "properties": {
-                "food_name": {"type": "string", "description": "The name of the meal/food."},
-                "meal_type": {"type": "string", "description": "Breakfast, Lunch, Dinner, or Snack"},
-                "calories": {"type": "integer", "description": "Estimated calories"},
-                "protein": {"type": "number", "description": "Estimated protein in grams"},
-                "carbs": {"type": "number", "description": "Estimated carbs in grams"},
-                "fat": {"type": "number", "description": "Estimated fat in grams"},
-                "meal_date": {"type": "string", "format": "date", "description": "Date for the meal in YYYY-MM-DD format"}
+logger = logging.getLogger(__name__)
+
+TOOLS = types.Tool(
+    function_declarations=[
+        types.FunctionDeclaration(
+            name="add_meal",
+            description=(
+                "Log food the user says they ate. Estimate calories and macros for the stated "
+                "portion if the user did not give them."
+            ),
+            parameters_json_schema={
+                "type": "object",
+                "properties": {
+                    "food_name": {"type": "string", "description": "Name including the portion"},
+                    "meal_type": {"type": "string", "enum": list(MEAL_TYPES)},
+                    "calories": {"type": "integer", "description": "Total kcal"},
+                    "protein": {"type": "number", "description": "Total protein in grams"},
+                    "carbs": {"type": "number", "description": "Total carbohydrates in grams"},
+                    "fat": {"type": "number", "description": "Total fat in grams"},
+                    "meal_date": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD. Omit for today.",
+                    },
+                },
+                "required": ["food_name", "meal_type", "calories", "protein", "carbs", "fat"],
             },
-            "required": ["food_name", "meal_type", "calories", "protein", "carbs", "fat"]
-        }
-    ),
-    FunctionDeclaration(
-        name="delete_meal",
-        description="Delete a meal by its ID.",
-        parameters={
-            "type": "object",
-            "properties": {"meal_id": {"type": "integer", "description": "ID of the meal to delete."}},
-            "required": ["meal_id"]
-        }
-    ),
-    FunctionDeclaration(
-        name="update_weight",
-        description="Update the user's current weight in their profile.",
-        parameters={
-            "type": "object",
-            "properties": {"weight_kg": {"type": "number", "description": "New weight in kg."}},
-            "required": ["weight_kg"]
-        }
-    )
-]
+        ),
+        types.FunctionDeclaration(
+            name="delete_meal",
+            description="Delete one logged meal, by the id shown in meals_last_7_days.",
+            parameters_json_schema={
+                "type": "object",
+                "properties": {"meal_id": {"type": "integer"}},
+                "required": ["meal_id"],
+            },
+        ),
+        types.FunctionDeclaration(
+            name="update_weight",
+            description="Save the user's current body weight and recalculate their targets.",
+            parameters_json_schema={
+                "type": "object",
+                "properties": {"weight_kg": {"type": "number"}},
+                "required": ["weight_kg"],
+            },
+        ),
+    ]
+)
 
-class ToolDispatcher:
-    @staticmethod
-    def dispatch(db: Session, user_id: int, tool_name: str, args: dict) -> str:
-        """Executes the appropriate tool based on Gemini's request and returns a string result."""
-        try:
-            if tool_name == "add_meal":
-                # Support both tool naming conventions and map to backend schema
-                if args.get("name") and not args.get("food_name"):
-                    args["food_name"] = args.pop("name")
-                if args.get("protein_g") is not None and args.get("protein") is None:
-                    args["protein"] = args.pop("protein_g")
-                if args.get("carbs_g") is not None and args.get("carbs") is None:
-                    args["carbs"] = args.pop("carbs_g")
-                if args.get("fat_g") is not None and args.get("fat") is None:
-                    args["fat"] = args.pop("fat_g")
-                if args.get("meal_date") is None:
-                    args["meal_date"] = date.today().isoformat()
 
-                payload = MealCreate(**args)
-                meal = MealService.create_meal(db, user_id, payload)
-                return f"Successfully added meal '{meal.food_name}' (ID: {meal.id}) with {meal.calories} kcal."
+def run_tool(db: Session, user_id: int, name: str, args: dict, today: date) -> tuple[bool, str]:
+    """Run one tool call. Returns (changed_data, message for the model)."""
+    try:
+        if name == "add_meal":
+            payload = MealCreate.model_validate(
+                {**args, "meal_date": args.get("meal_date") or today}
+            )
+            meal = MealService.create_meal(db, user_id, payload)
+            return True, (
+                f"Logged {meal.food_name} as {meal.meal_type} on {meal.meal_date} "
+                f"({meal.calories} kcal, id {meal.id})."
+            )
 
-            elif tool_name == "delete_meal":
-                meal_id = int(args.get("meal_id"))
-                meal = MealService.get_meal_by_id(db, meal_id, user_id)
-                if meal:
-                    MealService.delete_meal(db, meal)
-                    return f"Successfully deleted meal ID {meal_id}."
-                return f"Meal ID {meal_id} not found."
+        if name == "delete_meal":
+            meal = MealService.get_meal(db, int(args["meal_id"]), user_id)
+            if meal is None:
+                return False, "No meal with that id exists."
+            food_name = meal.food_name
+            MealService.delete_meal(db, meal)
+            return True, f"Deleted {food_name}."
 
-            elif tool_name == "update_weight":
-                weight = args.get("weight_kg") or args.get("weight")
-                if weight is not None:
-                    weight = float(weight)
-                from app.schemas.profile import UserProfileUpdate
-                ProfileService.update_profile(db, user_id, UserProfileUpdate(current_weight=weight))
-                return f"Successfully updated current weight to {weight} kg."
-
-            else:
-                return f"Tool {tool_name} is not recognized."
-
-        except Exception as e:
-            return f"Error executing tool {tool_name}: {str(e)}"
+        if name == "update_weight":
+            profile = ProfileService.update_weight(db, user_id, float(args["weight_kg"]))
+            if profile is None:
+                return False, "The user has no profile yet; ask them to fill in the Profile page."
+            return True, (
+                f"Weight set to {profile.weight_kg} kg. "
+                f"New daily target: {round(profile.daily_calorie_target)} kcal."
+            )
+    except (ValidationError, KeyError, TypeError, ValueError) as exc:
+        db.rollback()
+        logger.info("Rejected AI tool call %s(%s): %s", name, args, exc)
+        return False, "Those values are not valid, nothing was changed."
+    return False, f"Unknown tool {name}."

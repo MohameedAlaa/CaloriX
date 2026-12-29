@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="cx-title cx-desc">
-  <title id="cx-title">CaloriX — Precision AI Nutrition Tracking &amp; Intelligence</title>
-  <desc id="cx-desc">Dark Botanical Obsidian hero banner showing CaloriX typography, verified capabilities, and three animated intersecting macronutrient orbital rings.</desc>
+  <title id="cx-title">CaloriX — Calorie tracking and nutrition coach</title>
+  <desc id="cx-desc">CaloriX logo and key features on a dark green background.</desc>
   <defs>
+    <linearGradient id="logoRing" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4ade80" />
+      <stop offset="1" stop-color="#16a34a" />
+    </linearGradient>
+
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#050a08" />
       <stop offset="55%" stop-color="#08130f" />
@@ -170,7 +175,7 @@
       <rect x="0" y="0" width="332" height="28" rx="14" fill="#0b1612" stroke="#1a3027" stroke-width="1.2" />
       <circle class="beacon" cx="16" cy="14" r="4" fill="#10b981" />
       <text x="30" y="18" class="font-code" fill="#6ee7b7" font-size="11" letter-spacing="1.4" font-weight="600">
-        AI NUTRITION INTELLIGENCE · V2.0
+        CALORIES · MACROS · AI COACH
       </text>
     </g>
 
@@ -181,23 +186,23 @@
 
     <!-- Subtitle -->
     <text x="70" y="198" class="font-ui" font-size="19" font-weight="500" fill="#b7d2c3">
-      Precision calorie tracking, USDA nutrition search, and Gemini 2.5 Flash vision &amp; coaching.
+      Log meals, scan your plate, and hit your calorie and macro targets.
     </text>
     <text x="70" y="224" class="font-code" font-size="13" fill="#6f9682">
-      FastAPI · React 18 · Tailwind CSS · scikit-learn · SQLAlchemy
+      FastAPI · React 18 · Tailwind CSS · scikit-learn · PostgreSQL
     </text>
 
     <!-- 4 Verified Capability Pills -->
     <g transform="translate(68, 258)">
       <!-- Pill 1 -->
       <rect x="0" y="0" width="164" height="52" rx="12" fill="#0b1612" fill-opacity="0.92" stroke="#1a3027" stroke-width="1.2" />
-      <text x="14" y="22" class="font-code" font-size="14" font-weight="700" fill="#34d399">8,094</text>
-      <text x="14" y="40" class="font-ui" font-size="11.5" fill="#8fb19e">USDA Foods Indexed</text>
+      <text x="14" y="22" class="font-code" font-size="14" font-weight="700" fill="#34d399">8,000+</text>
+      <text x="14" y="40" class="font-ui" font-size="11.5" fill="#8fb19e">Foods, English &amp; Arabic</text>
 
       <!-- Pill 2 -->
       <rect x="176" y="0" width="168" height="52" rx="12" fill="#0b1612" fill-opacity="0.92" stroke="#1a3027" stroke-width="1.2" />
-      <text x="190" y="22" class="font-code" font-size="14" font-weight="700" fill="#fbbf24">Gemini 2.5</text>
-      <text x="190" y="40" class="font-ui" font-size="11.5" fill="#8fb19e">Flash Vision &amp; Coach</text>
+      <text x="190" y="22" class="font-code" font-size="14" font-weight="700" fill="#fbbf24">Gemini</text>
+      <text x="190" y="40" class="font-ui" font-size="11.5" fill="#8fb19e">Photo Analysis &amp; Coach</text>
 
       <!-- Pill 3 -->
       <rect x="356" y="0" width="166" height="52" rx="12" fill="#0b1612" fill-opacity="0.92" stroke="#1a3027" stroke-width="1.2" />
@@ -206,8 +211,8 @@
 
       <!-- Pill 4 -->
       <rect x="534" y="0" width="166" height="52" rx="12" fill="#0b1612" fill-opacity="0.92" stroke="#1a3027" stroke-width="1.2" />
-      <text x="548" y="22" class="font-code" font-size="14" font-weight="700" fill="#a7f3d0">300 Trees</text>
-      <text x="548" y="40" class="font-ui" font-size="11.5" fill="#8fb19e">15-Feature RF Model</text>
+      <text x="548" y="22" class="font-code" font-size="14" font-weight="700" fill="#a7f3d0">82.9%</text>
+      <text x="548" y="40" class="font-ui" font-size="11.5" fill="#8fb19e">Food-Group Accuracy</text>
     </g>
 
     <!-- RIGHT ANIMATED MACRO ORBITAL CENTERPIECE -->
@@ -241,12 +246,11 @@
 
     <!-- Central Organic Bio-Core -->
     <g class="core-node">
-      <circle cx="985" cy="180" r="38" fill="url(#coreSphere)" stroke="#6ee7b7" stroke-opacity="0.55" stroke-width="1.2" />
-      <!-- Geodesic facets inside core -->
-      <polygon points="985,148 1011,164 1011,196 985,212 959,196 959,164" fill="none" stroke="#a7f3d0" stroke-opacity="0.38" stroke-width="1" />
-      <line x1="985" y1="148" x2="985" y2="212" stroke="#a7f3d0" stroke-opacity="0.22" stroke-width="0.9" />
-      <line x1="959" y1="164" x2="1011" y2="196" stroke="#a7f3d0" stroke-opacity="0.22" stroke-width="0.9" />
-      <line x1="1011" y1="164" x2="959" y2="196" stroke="#a7f3d0" stroke-opacity="0.22" stroke-width="0.9" />
+      <circle cx="985" cy="180" r="44" fill="#0d1713" stroke="#1e2e28" stroke-width="1.5" />
+      <g transform="translate(945 140) scale(1.25)" fill="none" stroke-linecap="round">
+        <path d="M46.5 46.5A20.5 20.5 0 1 1 46.5 17.5" stroke="url(#logoRing)" stroke-width="8" />
+        <path d="M26 26l12 12M38 26L26 38" stroke="#facc15" stroke-width="6" />
+      </g>
     </g>
 
     <!-- Floating Telemetry Readout Chips -->

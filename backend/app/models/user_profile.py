@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
-from sqlalchemy import Integer, String, Float, DateTime, ForeignKey, func
+from datetime import datetime
+
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
@@ -10,7 +11,7 @@ class UserProfile(Base):
 
     __tablename__ = "user_profiles"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
@@ -46,7 +47,7 @@ class UserProfile(Base):
     )
 
     # ── Relationships ────────────────────────────────────────────────
-    user: Mapped["User"] = relationship("User", back_populates="profile")
+    user: Mapped["User"] = relationship("User", back_populates="profile")  # noqa: F821
 
     def __repr__(self) -> str:
         return f"<UserProfile id={self.id} user_id={self.user_id} bmr={self.bmr}>"

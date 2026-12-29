@@ -1,41 +1,50 @@
-from pydantic import BaseModel
-from typing import List, Optional
 from datetime import date
+from typing import Literal
 
-class StatCard(BaseModel):
-    title: str
-    value: str
-    unit: str
+from pydantic import BaseModel
 
-class WeeklyCalorieItem(BaseModel):
-    day: str
+MetricsRange = Literal["7D", "30D", "90D"]
+
+
+class DayPoint(BaseModel):
+    date: date
     calories: int
+    logged: bool
 
-class MacroDistributionItem(BaseModel):
+
+class MacroAverage(BaseModel):
     name: str
     grams: int
-    percent: int
+    percent: int  # share of energy
+    target_grams: int | None = None
 
-class GoalProgress(BaseModel):
-    current_weight: Optional[float] = None
-    target_weight: Optional[float] = None
-    progress_pct: int
-    estimated_time: str
 
-class WeeklyInsight(BaseModel):
+class Insight(BaseModel):
     title: str
     description: str
-    type: str # "success", "info", "warning"
+    type: Literal["success", "info", "warning"]
+
 
 class RecentActivityItem(BaseModel):
+    id: int
     title: str
-    time_label: str
+    meal_date: date
     calories: int
 
+
 class MetricsResponse(BaseModel):
-    cards: List[StatCard]
-    weekly_calories: List[WeeklyCalorieItem]
-    macros: List[MacroDistributionItem]
-    goal_progress: GoalProgress
-    insights: List[WeeklyInsight]
-    recent_activity: List[RecentActivityItem]
+    """Averages are over logged days only, so gaps do not drag them down."""
+
+    days: int
+    days_logged: int
+    meals_logged: int
+    average_calories: int
+    target_calories: int | None
+    days_on_target: int
+    streak: int
+    goal: str | None
+    current_weight_kg: float | None
+    daily: list[DayPoint]
+    macros: list[MacroAverage]
+    insights: list[Insight]
+    recent_activity: list[RecentActivityItem]

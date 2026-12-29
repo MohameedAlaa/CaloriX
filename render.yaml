@@ -1,23 +1,27 @@
+# Render Blueprint for the API. The database is on Supabase, the site on Vercel.
+# Step-by-step guide: DEPLOY.md
 services:
   - type: web
     name: calorix-backend
     runtime: python
     plan: free
+    region: frankfurt
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Migrations run on every start (pre-deploy commands need a paid plan).
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/v1/health
     envVars:
-      - key: APP_NAME
-        value: CaloriX
+      - key: PYTHON_VERSION
+        value: 3.11.11
       - key: DEBUG
         value: "false"
-      - key: DATABASE_URL
-        value: sqlite:///./calorixx.db
       - key: SECRET_KEY
         generateValue: true
-      - key: ACCESS_TOKEN_EXPIRE_MINUTES
-        value: "30"
       - key: CORS_ORIGINS
-        value: '["https://your-frontend.vercel.app"]'
+        value: https://calorix-nutrition.vercel.app
+      # Asked for when the Blueprint is created:
+      - key: DATABASE_URL
+        sync: false
       - key: GEMINI_API_KEY
         sync: false

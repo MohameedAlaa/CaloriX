@@ -1,24 +1,13 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { PageLoader } from "./ui/Spinner";
 
-/**
- * Redirect wrapper – sends authenticated users away from auth pages
- * (login/register) to the dashboard.
- */
-export default function GuestRoute({ children }) {
+/** Login and register. Signed-in users go on to the page they came for. */
+export default function GuestRoute() {
   const { isAuthenticated, loading } = useAuth();
+  const { state } = useLocation();
 
-  if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary-500/30 border-t-primary-500" />
-      </div>
-    );
-  }
-
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  return children;
+  if (loading) return <PageLoader />;
+  if (isAuthenticated) return <Navigate to={state?.from ?? "/dashboard"} replace />;
+  return <Outlet />;
 }

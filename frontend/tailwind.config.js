@@ -31,8 +31,14 @@ export default {
           950: "#422006",
         },
       },
+      keyframes: {
+        "fade-up": { from: { opacity: 0, transform: "translateY(8px)" } },
+      },
+      animation: {
+        "fade-up": "fade-up 0.25s ease-out",
+      },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["Inter Variable", "system-ui", "sans-serif"],
       },
     },
   },

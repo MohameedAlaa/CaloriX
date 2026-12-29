@@ -1,10 +1,9 @@
 import api from "./api";
 
 const metricsService = {
-  getMetrics: async (range = "7D") => {
-    const response = await api.get(`/metrics?range=${range}`);
-    return response.data;
-  },
+  /** @param {"7D" | "30D" | "90D"} range */
+  getMetrics: async (range, signal) =>
+    (await api.get("/metrics", { params: { range }, signal })).data,
 };
 
 export default metricsService;

@@ -1,132 +1,49 @@
-"""AI Assistant API routes."""
+"""AI assistant routes."""
 
-from typing import Optional
+from datetime import date
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_optional_ai_user
+from app.auth.dependencies import get_ai_user, get_client_today
 from app.database.session import get_db
 from app.models.user import User
-from app.schemas.ai import (
-    ImageAnalysisResponse,
-    MealSuggestionRequest,
-    MealSuggestionsResponse,
-)
-from app.services.ai_service import ai_service
-from app.core.config import get_settings
+from app.schemas.ai import ImageAnalysis, MealSuggestionRequest, MealSuggestionsResponse
+from app.schemas.meal import MealType
+from app.services import ai_service
 
 router = APIRouter()
 
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"}
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
-@router.post(
-    "/suggest-meals",
-    response_model=MealSuggestionsResponse,
-    summary="Get meal suggestions from available ingredients",
-)
-async def suggest_meals(
+
+@router.post("/suggest-meals", response_model=MealSuggestionsResponse)
+def suggest_meals(
     payload: MealSuggestionRequest,
-    current_user: Optional[User] = Depends(get_optional_ai_user),
+    current_user: User = Depends(get_ai_user),
+    today: date = Depends(get_client_today),
     db: Session = Depends(get_db),
 ):
-    """
-    Generate meal suggestions based on ingredients the user has available.
-
-    Considers:
-    - User's available ingredients
-    - User's profile (goals, remaining calories/macros)
-    - Optional meal type filter
-    - Optional dietary preferences
-    - Optional max calories per meal
-    """
-    try:
-        user_id = current_user.id if current_user else None
-        result = ai_service.suggest_meals(
-            db=db,
-            user_id=user_id,
-            ingredients=payload.ingredients,
-            meal_type=payload.meal_type,
-            dietary_preferences=payload.dietary_preferences,
-            max_calories=payload.max_calories,
-        )
-        return result
-    except RuntimeError as e:
-        if "GEMINI_API_KEY not configured" in str(e):
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="AI service unavailable: API key not configured"
-            )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate meal suggestions: {str(e)}"
-        )
+    """Suggest meals from available ingredients that fit today's remaining macros."""
+    return ai_service.suggest_meals(db, current_user.id, payload, today)
 
 
-@router.post(
-    "/analyze-image",
-    response_model=ImageAnalysisResponse,
-    summary="Analyze food image for nutrition estimation",
-)
-async def analyze_image(
-    file: UploadFile = File(..., description="Food image (JPEG, PNG, WebP, HEIC)"),
-    meal_type: Optional[str] = Form(None, description="Optional meal type context"),
-    current_user: Optional[User] = Depends(get_optional_ai_user),
+@router.post("/analyze-image", response_model=ImageAnalysis, dependencies=[Depends(get_ai_user)])
+def analyze_image(
+    file: UploadFile = File(description="Food photo (JPEG, PNG, WebP, HEIC), max 10 MB"),
+    meal_type: MealType | None = Form(None),
+    db: Session = Depends(get_db),
 ):
-    """
-    Analyze a food image using Gemini Vision to detect food items and estimate nutrition.
-
-    Returns:
-    - Detected food items and ingredients
-    - Estimated calories, protein, carbs, fat
-    - Predicted meal category
-    - Confidence score
-    """
-    # Validate file type
-    allowed_types = {"image/jpeg", "image/png", "image/webp", "image/heic"}
-    if file.content_type not in allowed_types:
+    """Detect the food in a photo and estimate its nutrition."""
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported file type: {file.content_type}. Allowed: {', '.join(allowed_types)}"
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Please upload a JPEG, PNG, WebP or HEIC image."
         )
-
-    # Validate file size (max 10MB)
-    MAX_SIZE = 10 * 1024 * 1024
-    contents = await file.read()
-    if len(contents) > MAX_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="File too large. Maximum size is 10MB."
-        )
-
-    try:
-        result = ai_service.analyze_image(
-            image_bytes=contents,
-            mime_type=file.content_type,
-            meal_type=meal_type,
-        )
-        return result
-    except RuntimeError as e:
-        if "GEMINI_API_KEY not configured" in str(e):
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="AI service unavailable: API key not configured"
-            )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to analyze image: {str(e)}"
-        )
+    image = file.file.read(MAX_IMAGE_BYTES + 1)
+    if not image:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The uploaded file is empty.")
+    if len(image) > MAX_IMAGE_BYTES:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Images must be under 10 MB.")
+    db.commit()  # give the pooled connection back while waiting for the model
+    return ai_service.analyze_image(image, file.content_type, meal_type)

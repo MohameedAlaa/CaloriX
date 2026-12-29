@@ -1,0 +1,305 @@
+[
+  {
+    "name": "Koshari (كشري)",
+    "serving_g": 400,
+    "cooked_g": 1850,
+    "ingredients_g": {
+      "Rice, white, long-grain, regular, raw, enriched": 200,
+      "Lentils, raw": 150,
+      "Pasta, dry, unenriched": 150,
+      "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt": 150,
+      "Onions, raw": 200,
+      "Oil, sunflower, linoleic, (approx. 65%)": 70,
+      "Tomato products, canned, puree, with salt added": 400,
+      "Garlic, raw": 15,
+      "Vinegar, distilled": 30,
+      "Salt, table": 15
+    }
+  },
+  {
+    "name": "Foul medames, with oil and lemon (فول مدمس)",
+    "serving_g": 200,
+    "cooked_g": 445,
+    "ingredients_g": {
+      "Broadbeans (fava beans), mature seeds, canned": 400,
+      "Oil, sunflower, linoleic, (approx. 65%)": 20,
+      "Lemon juice, raw": 20,
+      "Spices, cumin seed": 3,
+      "Salt, table": 2
+    }
+  },
+  {
+    "name": "Taameya, Egyptian falafel, fried (طعمية)",
+    "serving_g": 100,
+    "cooked_g": 540,
+    "ingredients_g": {
+      "Broadbeans (fava beans), mature seeds, raw": 250,
+      "Onions, raw": 80,
+      "Parsley, fresh": 40,
+      "Garlic, raw": 15,
+      "Spices, coriander seed": 5,
+      "Oil, sunflower, linoleic, (approx. 65%)": 75,
+      "Salt, table": 7
+    }
+  },
+  {
+    "name": "Molokhia soup (ملوخية)",
+    "serving_g": 250,
+    "cooked_g": 1000,
+    "ingredients_g": {
+      "Jute, potherb, raw": 400,
+      "Garlic, raw": 20,
+      "Butter, Clarified butter (ghee)": 25,
+      "Spices, coriander seed": 3,
+      "Salt, table": 8
+    }
+  },
+  {
+    "name": "Mahshi, stuffed cabbage and vegetables (محشي)",
+    "serving_g": 300,
+    "cooked_g": 1850,
+    "ingredients_g": {
+      "Rice, white, long-grain, regular, raw, enriched": 300,
+      "Cabbage, raw": 700,
+      "Tomato products, canned, puree, with salt added": 250,
+      "Onions, raw": 150,
+      "Oil, sunflower, linoleic, (approx. 65%)": 80,
+      "Parsley, fresh": 40,
+      "Salt, table": 15
+    }
+  },
+  {
+    "name": "Stuffed grape leaves (ورق عنب)",
+    "serving_g": 200,
+    "cooked_g": 1250,
+    "ingredients_g": {
+      "Rice, white, long-grain, regular, raw, enriched": 250,
+      "Grape leaves, raw": 250,
+      "Onions, raw": 120,
+      "Tomato products, canned, paste, without salt added": 60,
+      "Oil, sunflower, linoleic, (approx. 65%)": 70,
+      "Lemon juice, raw": 40,
+      "Salt, table": 10
+    }
+  },
+  {
+    "name": "Macarona bechamel, pasta bake with beef (مكرونة بشاميل)",
+    "serving_g": 300,
+    "cooked_g": 2250,
+    "ingredients_g": {
+      "Pasta, dry, unenriched": 400,
+      "Beef, ground, 80% lean meat / 20% fat, raw": 400,
+      "Milk, whole, 3.25% milkfat, with added vitamin D": 1000,
+      "Wheat flour, white, all-purpose, enriched, unbleached": 80,
+      "Butter, without salt": 80,
+      "Onions, raw": 100,
+      "Tomato products, canned, paste, without salt added": 40,
+      "Salt, table": 18
+    }
+  },
+  {
+    "name": "Fattah with beef, rice and bread (فتة)",
+    "serving_g": 400,
+    "cooked_g": 1800,
+    "ingredients_g": {
+      "Rice, white, long-grain, regular, raw, enriched": 300,
+      "Bread, pita, white, enriched": 200,
+      "Beef, chuck for stew, separable lean and fat, choice, raw": 500,
+      "Tomato products, canned, puree, with salt added": 200,
+      "Garlic, raw": 20,
+      "Butter, Clarified butter (ghee)": 40,
+      "Vinegar, distilled": 20,
+      "Salt, table": 14
+    }
+  },
+  {
+    "name": "Hawawshi, bread stuffed with minced beef (حواوشي)",
+    "serving_g": 250,
+    "cooked_g": 900,
+    "ingredients_g": {
+      "Bread, pita, white, enriched": 400,
+      "Beef, ground, 80% lean meat / 20% fat, raw": 500,
+      "Onions, raw": 100,
+      "Peppers, sweet, green, raw": 50,
+      "Salt, table": 7
+    }
+  },
+  {
+    "name": "Shakshuka, eggs in tomato (شكشوكة)",
+    "serving_g": 250,
+    "cooked_g": 760,
+    "ingredients_g": {
+      "Egg, whole, raw, fresh": 300,
+      "Tomatoes, red, ripe, raw, year round average": 400,
+      "Onions, raw": 80,
+      "Oil, sunflower, linoleic, (approx. 65%)": 25,
+      "Peppers, sweet, green, raw": 60,
+      "Salt, table": 6
+    }
+  },
+  {
+    "name": "Egyptian moussaka, eggplant in tomato sauce (مسقعة)",
+    "serving_g": 250,
+    "cooked_g": 1050,
+    "ingredients_g": {
+      "Eggplant, raw": 800,
+      "Tomato products, canned, puree, with salt added": 300,
+      "Oil, sunflower, linoleic, (approx. 65%)": 90,
+      "Onions, raw": 100,
+      "Garlic, raw": 15,
+      "Peppers, sweet, green, raw": 100,
+      "Salt, table": 10
+    }
+  },
+  {
+    "name": "Egyptian lentil soup (شوربة عدس)",
+    "serving_g": 300,
+    "cooked_g": 1500,
+    "ingredients_g": {
+      "Lentils, raw": 250,
+      "Onions, raw": 100,
+      "Carrots, raw": 100,
+      "Tomatoes, red, ripe, raw, year round average": 100,
+      "Oil, sunflower, linoleic, (approx. 65%)": 20,
+      "Garlic, raw": 10,
+      "Salt, table": 12
+    }
+  },
+  {
+    "name": "Bamia, okra stew with beef (بامية باللحمة)",
+    "serving_g": 300,
+    "cooked_g": 1200,
+    "ingredients_g": {
+      "Okra, raw": 500,
+      "Beef, chuck for stew, separable lean and fat, choice, raw": 400,
+      "Tomato products, canned, puree, with salt added": 300,
+      "Onions, raw": 100,
+      "Oil, sunflower, linoleic, (approx. 65%)": 30,
+      "Garlic, raw": 15,
+      "Salt, table": 10
+    }
+  },
+  {
+    "name": "Kofta, grilled minced beef (كفتة)",
+    "serving_g": 120,
+    "cooked_g": 430,
+    "ingredients_g": {
+      "Beef, ground, 85% lean meat / 15% fat, raw": 500,
+      "Onions, raw": 80,
+      "Parsley, fresh": 30,
+      "Salt, table": 7
+    }
+  },
+  {
+    "name": "Egyptian rice with vermicelli (رز بالشعرية)",
+    "serving_g": 200,
+    "cooked_g": 1000,
+    "ingredients_g": {
+      "Rice, white, long-grain, regular, raw, enriched": 300,
+      "Pasta, dry, unenriched": 60,
+      "Butter, Clarified butter (ghee)": 40,
+      "Salt, table": 9
+    }
+  },
+  {
+    "name": "Kebda eskandarani, fried beef liver (كبدة اسكندراني)",
+    "serving_g": 150,
+    "cooked_g": 430,
+    "ingredients_g": {
+      "Beef, variety meats and by-products, liver, raw": 500,
+      "Oil, sunflower, linoleic, (approx. 65%)": 40,
+      "Peppers, sweet, green, raw": 80,
+      "Garlic, raw": 20,
+      "Salt, table": 6
+    }
+  },
+  {
+    "name": "Bessara, fava bean dip (بصارة)",
+    "serving_g": 200,
+    "cooked_g": 1100,
+    "ingredients_g": {
+      "Broadbeans (fava beans), mature seeds, raw": 250,
+      "Parsley, fresh": 60,
+      "Onions, raw": 100,
+      "Oil, sunflower, linoleic, (approx. 65%)": 40,
+      "Garlic, raw": 10,
+      "Salt, table": 9
+    }
+  },
+  {
+    "name": "Tehina salad, tahini dip (طحينة)",
+    "serving_g": 30,
+    "cooked_g": 335,
+    "ingredients_g": {
+      "Seeds, sesame butter, tahini, from raw and stone ground kernels": 150,
+      "Lemon juice, raw": 60,
+      "Garlic, raw": 5,
+      "Salt, table": 3
+    }
+  },
+  {
+    "name": "Baladi bread, whole-wheat flatbread (عيش بلدي)",
+    "serving_g": 100,
+    "cooked_g": 100,
+    "ingredients_g": {
+      "Bread, pita, whole-wheat": 100
+    }
+  },
+  {
+    "name": "Feteer meshaltet, layered pastry (فطير مشلتت)",
+    "serving_g": 150,
+    "cooked_g": 800,
+    "ingredients_g": {
+      "Wheat flour, white, all-purpose, enriched, unbleached": 500,
+      "Butter, Clarified butter (ghee)": 160,
+      "Salt, table": 6
+    }
+  },
+  {
+    "name": "Basbousa, semolina cake (بسبوسة)",
+    "serving_g": 80,
+    "cooked_g": 1400,
+    "ingredients_g": {
+      "Semolina, unenriched": 500,
+      "Sugars, granulated": 500,
+      "Butter, Clarified butter (ghee)": 150,
+      "Yogurt, plain, whole milk": 200,
+      "Nuts, coconut meat, dried (desiccated), not sweetened": 50
+    }
+  },
+  {
+    "name": "Konafa with cream (كنافة بالقشطة)",
+    "serving_g": 100,
+    "cooked_g": 1150,
+    "ingredients_g": {
+      "Phyllo dough": 400,
+      "Butter, Clarified butter (ghee)": 180,
+      "Sugars, granulated": 350,
+      "Cream, heavy": 200
+    }
+  },
+  {
+    "name": "Om Ali, bread pudding with nuts (ام علي)",
+    "serving_g": 200,
+    "cooked_g": 1500,
+    "ingredients_g": {
+      "Puff pastry, frozen, ready-to-bake, baked": 300,
+      "Milk, whole, 3.25% milkfat, with added vitamin D": 1000,
+      "Cream, heavy": 150,
+      "Sugars, granulated": 120,
+      "Nuts, almonds": 50,
+      "Raisins, dark, seedless": 40,
+      "Nuts, coconut meat, dried (desiccated), not sweetened": 20
+    }
+  },
+  {
+    "name": "Rice pudding with milk, Egyptian (رز بلبن)",
+    "serving_g": 200,
+    "cooked_g": 1050,
+    "ingredients_g": {
+      "Rice, white, long-grain, regular, raw, enriched": 100,
+      "Milk, whole, 3.25% milkfat, with added vitamin D": 1000,
+      "Sugars, granulated": 100
+    }
+  }
+]

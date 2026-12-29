@@ -1,39 +1,45 @@
-from pydantic import BaseModel
-from typing import List, Optional
 from datetime import datetime
 
-class ChatMessageBase(BaseModel):
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ChatMessageResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     role: str
     content: str
-
-class ChatMessageCreate(ChatMessageBase):
-    pass
-
-class ChatMessageResponse(ChatMessageBase):
-    id: int
     created_at: datetime
-    
-    class Config:
-        from_attributes = True
 
-class ChatSessionBase(BaseModel):
+
+class ChatSessionCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field("New Chat", min_length=1, max_length=255)
+
+
+class ChatSessionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     title: str
-
-class ChatSessionCreate(ChatSessionBase):
-    pass
-
-class ChatSessionResponse(ChatSessionBase):
-    id: int
-    user_id: int
-    summary: Optional[str] = None
     created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
+    updated_at: datetime | None = None
+
 
 class ChatSessionDetail(ChatSessionResponse):
-    messages: List[ChatMessageResponse]
+    messages: list[ChatMessageResponse]
+
 
 class ChatRequest(BaseModel):
-    message: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    message: str = Field(..., min_length=1, max_length=4000)
+
+
+class ChatReply(BaseModel):
+    """The coach's answer, plus the session because the first message names it."""
+
+    message: ChatMessageResponse
+    session: ChatSessionResponse
+    data_changed: bool = Field(False, description="True if a meal or the profile was modified")

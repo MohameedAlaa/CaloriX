@@ -1,27 +1,9 @@
 import api from "./api";
 
-/**
- * Profile service – wraps all user profile API interactions.
- */
 const profileService = {
-  /**
-   * Retrieve the authenticated user's profile.
-   * @returns {Promise<{ age, gender, height_cm, weight_kg, activity_level, goal, bmr, tdee, daily_calorie_target, protein_target_g, fat_target_g, carb_target_g }>}
-   */
-  async getProfile() {
-    const res = await api.get("/profile");
-    return res.data;
-  },
-
-  /**
-   * Save (create or update) the user profile.
-   * @param {{ age: number, gender: string, height_cm: number, weight_kg: number, activity_level: string, goal: string }} data
-   * @returns {Promise}
-   */
-  async saveProfile(data) {
-    const res = await api.post("/profile", data);
-    return res.data;
-  },
+  /** Rejects with a 404 until the profile has been set up. */
+  getProfile: async () => (await api.get("/profile")).data,
+  saveProfile: async (data) => (await api.post("/profile", data)).data,
 };
 
 export default profileService;

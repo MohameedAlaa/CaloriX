@@ -1,49 +1,44 @@
 {
-    "version": "2.0",
-    "dataset": "USDA Foundation + SR Legacy",
-    "foods": 8094,
-    "feature_names": [
-        "serving_size_g",
-        "calories",
-        "protein_g",
-        "carbs_g",
-        "fat_g",
-        "protein_density",
-        "fat_density",
-        "carb_density",
-        "calorie_density",
-        "protein_ratio",
-        "fat_ratio",
-        "carb_ratio",
-        "energy_density",
-        "category",
-        "cuisine"
+  "version": "3.0",
+  "trained_on": "2026-12-29",
+  "scikit_learn": "1.9.1",
+  "dataset": "USDA FoodData Central (Foundation + SR Legacy)",
+  "added": "Egyptian dishes estimated from USDA ingredients",
+  "foods": 8040,
+  "nutrient_basis": "per 100 g, energy in kcal",
+  "classifier": {
+    "task": "food group from name + macro energy shares",
+    "algorithm": "TF-IDF (word + char n-grams) + multinomial logistic regression",
+    "classes": [
+      "Bakery",
+      "Beverages",
+      "Breakfast Cereals",
+      "Dairy & Eggs",
+      "Fats & Oils",
+      "Fish & Seafood",
+      "Fruits",
+      "Grains & Pasta",
+      "Legumes",
+      "Meat",
+      "Nuts & Seeds",
+      "Poultry",
+      "Prepared Meals",
+      "Snacks",
+      "Soups & Sauces",
+      "Spices & Herbs",
+      "Sweets",
+      "Vegetables"
     ],
-    "feature_columns": [
-        "serving_size_g",
-        "calories",
-        "protein_g",
-        "carbs_g",
-        "fat_g",
-        "protein_density",
-        "fat_density",
-        "carb_density",
-        "calorie_density",
-        "protein_ratio",
-        "fat_ratio",
-        "carb_ratio",
-        "energy_density",
-        "category",
-        "cuisine"
-    ],
-    "num_features": 15,
-    "meal_classes": [
-        "Breakfast",
-        "Dinner",
-        "Lunch",
-        "Snack"
-    ],
-    "classifier": "Pipeline(RandomForestClassifier)",
-    "classifier_accuracy": 0.8079061148857319,
-    "recommendation_model": "NearestNeighbors + TF-IDF"
+    "training_foods": 7506,
+    "metrics": {
+      "majority_baseline_accuracy": 0.2578,
+      "grouped_cv_accuracy": 0.8285,
+      "grouped_cv_macro_f1": 0.7664,
+      "everyday_foods_accuracy": 0.9459,
+      "everyday_foods_count": 74
+    }
+  },
+  "recommender": {
+    "algorithm": "cosine TF-IDF name similarity blended with per-100 g nutrition distance"
+  }
 }

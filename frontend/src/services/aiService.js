@@ -1,36 +1,15 @@
 import api from "./api";
 
 const aiService = {
-  /**
-   * Generate meal suggestions from a list of ingredients.
-   * @param {{ ingredients: string[], meal_type?: string, dietary_preferences?: string[], max_calories?: number }} params
-   * @returns {Promise<{ suggestions: Array, remaining_calories?: number, remaining_protein_g?: number, remaining_carbs_g?: number, remaining_fat_g?: number }>}
-   */
-  async suggestMeals({ ingredients, meal_type, dietary_preferences, max_calories }) {
-    const body = { ingredients };
-    if (meal_type) body.meal_type = meal_type;
-    if (dietary_preferences?.length) body.dietary_preferences = dietary_preferences;
-    if (max_calories) body.max_calories = max_calories;
+  /** @returns {Promise<{ suggestions: object[] }>} */
+  suggestMeals: async (params) => (await api.post("/ai/suggest-meals", params)).data,
 
-    const res = await api.post("/ai/suggest-meals", body);
-    return res.data;
-  },
-
-  /**
-   * Analyze a food image for nutrition estimation.
-   * @param {File} file - image file (JPEG, PNG, WebP, HEIC)
-   * @param {string} [mealType] - optional meal type context
-   * @returns {Promise<object>} analysis result
-   */
-  async analyzeImage(file, mealType) {
-    const formData = new FormData();
-    formData.append("file", file);
-    if (mealType) formData.append("meal_type", mealType);
-
-    const res = await api.post("/ai/analyze-image", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return res.data;
+  /** @param {Blob} image JPEG, PNG, WebP or HEIC up to 10 MB */
+  analyzeImage: async (image, mealType) => {
+    const form = new FormData();
+    form.append("file", image, image.name ?? "meal.jpg");
+    if (mealType) form.append("meal_type", mealType);
+    return (await api.post("/ai/analyze-image", form)).data;
   },
 };
 

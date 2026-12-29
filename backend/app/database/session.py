@@ -5,24 +5,26 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-connect_args = (
-    {"check_same_thread": False}
-    if settings.DATABASE_URL.startswith("sqlite")
-    else {}
-)
+if settings.is_sqlite:
+    engine_options = {"connect_args": {"check_same_thread": False}}
+else:
+    # Supabase's pooler allows a limited number of clients and drops idle
+    # connections, hence the small pool and the liveness checks.
+    engine_options = {
+        "pool_size": 5,
+        "max_overflow": 5,
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+        "connect_args": {"connect_timeout": 10},
+    }
 
-engine = create_engine(
-    settings.DATABASE_URL,
-    connect_args=connect_args,
-    echo=settings.DEBUG,
-)
+engine = create_engine(settings.DATABASE_URL, **engine_options)
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+SessionLocal = sessionmaker(autoflush=False, bind=engine)
 
 
 class Base(DeclarativeBase):
     """Declarative base for all ORM models."""
-    pass
 
 
 def get_db():

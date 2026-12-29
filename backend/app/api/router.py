@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, health, profile, meals, ml, ai, metrics, ai_chat
+from app.api.v1 import ai, ai_chat, auth, health, meals, metrics, ml, profile
 
 router = APIRouter(prefix="/api/v1")
 

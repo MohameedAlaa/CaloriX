@@ -1,29 +1,21 @@
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Notice from "./ui/Notice";
+import { PageLoader } from "./ui/Spinner";
 
-/**
- * Route guard – redirects unauthenticated users to /login.
- * Preserves the intended destination in location state so we can
- * redirect back after login.
- */
-export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+/** Signed-in pages. Remembers the page so that login can return to it. */
+export default function ProtectedRoute() {
+  const { isAuthenticated, loading, error, retry } = useAuth();
   const location = useLocation();
 
-  if (loading) {
+  if (loading) return <PageLoader />;
+  if (isAuthenticated) return <Outlet />;
+  if (error) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary-500/30 border-t-primary-500" />
-          <p className="text-sm text-[var(--cx-text-muted)]">Loading…</p>
-        </div>
+      <div className="mx-auto max-w-xl px-4 py-20">
+        <Notice onRetry={retry}>{error}</Notice>
       </div>
     );
   }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  return children;
+  return <Navigate to="/login" state={{ from: location.pathname }} replace />;
 }

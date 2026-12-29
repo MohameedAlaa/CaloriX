@@ -1,93 +1,95 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { SIGNED_OUT } from "../services/api";
 import authService from "../services/authService";
+import tokens from "../services/tokens";
+import { errorMessage } from "../lib/errors";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem("cx_token"));
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(tokens.access));
+  // Set when a saved session could not be checked, e.g. while offline.
+  const [error, setError] = useState(null);
 
-  /**
-   * On mount (or when token changes), hydrate user from the /me endpoint.
-   */
-  const fetchUser = useCallback(async () => {
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-
+  const restoreSession = useCallback(async () => {
+    if (!tokens.access) return;
+    setLoading(true);
+    setError(null);
     try {
-      const userData = await authService.getMe();
-      setUser(userData);
-    } catch {
-      // Token invalid/expired – clean up
-      localStorage.removeItem("cx_token");
-      setToken(null);
-      setUser(null);
+      setUser(await authService.getMe());
+    } catch (err) {
+      // An invalid session was already cleared by the API client. Anything
+      // else is temporary, so the user stays signed in and can retry.
+      if (tokens.access) setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
+
+  const logout = useCallback(() => {
+    tokens.clear();
+    setUser(null);
+    setError(null);
+  }, []);
 
   useEffect(() => {
-    fetchUser();
-  }, [fetchUser]);
+    restoreSession();
+  }, [restoreSession]);
 
-  /**
-   * Persist token, set user, and update state after a successful login.
-   */
+  useEffect(() => {
+    window.addEventListener(SIGNED_OUT, logout);
+    return () => window.removeEventListener(SIGNED_OUT, logout);
+  }, [logout]);
+
   const login = useCallback(async (email, password) => {
-    const tokens = await authService.login({ email, password });
-    localStorage.setItem("cx_token", tokens.access_token);
-    setToken(tokens.access_token);
-
-    // Fetch user profile with the new token
-    const userData = await authService.getMe();
-    setUser(userData);
-    return userData;
+    tokens.save(await authService.login({ email, password }));
+    setUser(await authService.getMe());
+    setError(null);
   }, []);
 
-  /**
-   * Register, then auto-login.
-   */
-  const register = useCallback(async (username, email, password) => {
-    await authService.register({ username, email, password });
-    // Auto-login after registration
-    return login(email, password);
-  }, [login]);
-
-  /**
-   * Clear everything and redirect to login.
-   */
-  const logout = useCallback(() => {
-    localStorage.removeItem("cx_token");
-    setToken(null);
-    setUser(null);
-  }, []);
-
-  const value = {
-    user,
-    token,
-    loading,
-    isAuthenticated: !!user,
-    login,
-    register,
-    logout,
-  };
-
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
+  const register = useCallback(
+    async (username, email, password) => {
+      await authService.register({ username, email, password });
+      await login(email, password);
+    },
+    [login],
   );
+
+  const changePassword = useCallback(async (current_password, new_password) => {
+    // The old tokens stop working, so the new ones replace them here.
+    tokens.save(await authService.changePassword({ current_password, new_password }));
+  }, []);
+
+  const deleteAccount = useCallback(
+    async (password) => {
+      await authService.deleteAccount(password);
+      logout();
+    },
+    [logout],
+  );
+
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      error,
+      isAuthenticated: Boolean(user),
+      login,
+      register,
+      logout,
+      changePassword,
+      deleteAccount,
+      retry: restoreSession,
+    }),
+    [user, loading, error, login, register, logout, changePassword, deleteAccount, restoreSession],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }

@@ -1,46 +1,14 @@
 import api from "./api";
 
+/** Meal values are totals for the portion eaten (`portion_g`, if known). */
 const mealService = {
-  /**
-   * Add a new meal.
-   * @param {{ food_name: string, calories: number, protein: number, carbs: number, fat: number, meal_type: string, meal_date: string }} data
-   * @returns {Promise}
-   */
-  async addMeal(data) {
-    const res = await api.post("/meals", data);
-    return res.data;
+  /** @returns {Promise<{ summary: object, meals: object[] }>} */
+  getDay: async (day) => (await api.get("/meals", { params: { target_date: day } })).data,
+  addMeal: async (meal) => (await api.post("/meals", meal)).data,
+  updateMeal: async (id, changes) => (await api.put(`/meals/${id}`, changes)).data,
+  deleteMeal: async (id) => {
+    await api.delete(`/meals/${id}`);
   },
-
-  /**
-   * Get meals and daily summary for a specific date.
-   * @param {string} targetDate (YYYY-MM-DD)
-   * @returns {Promise<{ summary: object, meals: array }>}
-   */
-  async getMealsByDate(targetDate) {
-    const res = await api.get(`/meals?target_date=${targetDate}`);
-    return res.data;
-  },
-
-  /**
-   * Update a meal.
-   * @param {number} mealId
-   * @param {object} data
-   * @returns {Promise}
-   */
-  async updateMeal(mealId, data) {
-    const res = await api.put(`/meals/${mealId}`, data);
-    return res.data;
-  },
-
-  /**
-   * Delete a meal.
-   * @param {number} mealId
-   * @returns {Promise}
-   */
-  async deleteMeal(mealId) {
-    const res = await api.delete(`/meals/${mealId}`);
-    return res.data;
-  }
 };
 
 export default mealService;

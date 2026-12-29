@@ -1,244 +1,313 @@
-import json
+"""Food search, food-group prediction and similar-food recommendations.
+
+Works on the cleaned USDA table and two small scikit-learn artifacts produced
+by `ml_pipeline`. All nutrients are per 100 g and all energy is in kcal.
+"""
+
+import csv
 import logging
-import joblib
-import pandas as pd
-import numpy as np
+from dataclasses import asdict, dataclass
+from functools import lru_cache
 from pathlib import Path
-from sklearn.metrics.pairwise import euclidean_distances
+
+import joblib
+import numpy as np
+import scipy.sparse as sp
+
+from app.ml.features import energy_shares, nutrition_vector
+from app.ml.text import model_text, tokenize
 
 logger = logging.getLogger(__name__)
 
+ML_DIR = Path(__file__).parent.parent / "ml"
+
+# Recommendation blend: what it is called vs. what is in it.
+TEXT_WEIGHT = 0.5
+NUTRITION_WEIGHT = 0.5
+NUTRITION_SCALE = 0.35
+SHARES_WEIGHT = 1.5  # must match ml_pipeline.train
+
+# Rarely what someone logging a meal is looking for, so ranked lower.
+_NICHE_GROUPS = {"Baby Food": 3.0, "Traditional Foods": 2.0, "Prepared Meals": 0.6}
+
+# Someone typing "egg" wants a whole egg, not powdered egg substitute. Applied
+# only when the user did not type the word themselves.
+_PLAIN_WORDS = {
+    word: 0.5
+    for word in [
+        "whole",
+        "cooked",
+        "boiled",
+        "plain",
+        "fresh",
+        "regular",
+        "roasted",
+        "grilled",
+        "brewed",
+        "white",
+        "with",
+        "skin",
+        "commercially",
+        "prepared",
+        "fluid",
+        "all",
+        "common",
+        "enriched",
+        "salad",
+    ]
+} | {
+    word: -1.2
+    for word in [
+        "powder",
+        "dried",
+        "dry",
+        "dehydrated",
+        "mix",
+        "substitute",
+        "imitation",
+        "flour",
+        "bran",
+        "canned",
+        "frozen",
+        "salt",
+        "sodium",
+        "low",
+        "reduced",
+        "nonfat",
+        "uncooked",
+        "unheated",
+        "breaded",
+        "cracker",
+        "sheep",
+        "goat",
+        "instant",
+        "bake",
+        "cake",
+        "babyfood",
+        "candied",
+        "sprouted",
+        "noodle",
+        "sprout",
+        "freeze",
+        "human",
+        "buffalo",
+        "filled",
+        "glutinous",
+        "imported",
+        "variety",
+        "unspecified",
+    ]
+}
+
+# People log these after cooking. 100 g of raw rice has almost three times the
+# calories of cooked rice, so offering the raw one first would mislead them.
+_EATEN_COOKED = {"Meat", "Poultry", "Fish & Seafood", "Grains & Pasta", "Legumes"}
+_RAW_PENALTY = 1.2
+
+# USDA calls these something else.
+_EVERYDAY_NAMES = {
+    "fries": "french fried potato",
+    "chips": "potato chips",
+    "oatmeal": "oats",
+    "coke": "cola",
+    "pepsi": "cola",
+    "burger": "hamburger",
+}
+
+# For the everyday foods picked by hand in ml_pipeline/data/popular_foods.csv.
+_POPULAR_BONUS = 4.0
+
+# Below this the prediction is a guess and is reported as unknown.
+MIN_CONFIDENCE = 0.35
+
+
+@dataclass(frozen=True, slots=True)
+class Food:
+    food_id: int
+    food_name: str
+    category: str  # food group shown to users
+    calories: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    fiber_g: float
+    sugar_g: float
+    sodium_mg: float
+    serving_size_g: float
+
+
+def _load_foods() -> list[Food]:
+    with open(ML_DIR / "foods.csv", encoding="utf-8", newline="") as f:
+        return [
+            Food(
+                food_id=int(row["food_id"]),
+                food_name=row["food_name"],
+                category=row["food_group"],
+                calories=float(row["kcal_100g"]),
+                protein_g=float(row["protein_100g"]),
+                carbs_g=float(row["carbs_100g"]),
+                fat_g=float(row["fat_100g"]),
+                fiber_g=float(row["fiber_100g"]),
+                sugar_g=float(row["sugar_100g"]),
+                sodium_mg=float(row["sodium_mg_100g"]),
+                serving_size_g=float(row["serving_size_g"]),
+            )
+            for row in csv.DictReader(f)
+        ]
+
+
+def _load_popular() -> frozenset[int]:
+    with open(ML_DIR / "foods.csv", encoding="utf-8", newline="") as f:
+        return frozenset(int(row["food_id"]) for row in csv.DictReader(f) if row["popular"] == "1")
+
+
 class MLService:
-    """Singleton service to handle loading models and ML inference."""
-    _instance = None
+    def __init__(self):
+        self.foods = _load_foods()
+        self._popular = _load_popular()
+        self._row_by_id = {food.food_id: i for i, food in enumerate(self.foods)}
+        self._tokens = [tokenize(food.food_name) for food in self.foods]
+        self._classifier = joblib.load(ML_DIR / "food_group_classifier.joblib")
+        self._index = joblib.load(ML_DIR / "food_index.joblib")
+        if self._index["word_matrix"].shape[0] != len(self.foods):
+            raise RuntimeError("food_index.joblib does not match foods.csv - re-run ml_pipeline")
+        logger.info("Loaded %d foods and ML models", len(self.foods))
 
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super(MLService, cls).__new__(cls)
-            cls._instance._initialize()
-        return cls._instance
+    # ── Search ───────────────────────────────────────────────────────
 
-    def _initialize(self):
-        """Load ML models, scalers, label encoders, and dataset."""
-        logger.info("Initializing ML models and loading dataset...")
-        
-        ml_dir = Path(__file__).parent.parent / "ml"
-        
-        # Load Metadata
-        try:
-            with open(ml_dir / "metadata.json", "r", encoding="utf-8") as f:
-                self.metadata = json.load(f)
-            self.feature_names = self.metadata.get("feature_names", self.metadata.get("feature_columns", []))
-        except Exception as e:
-            logger.error(f"Failed to load metadata.json: {e}")
-            raise
+    def search_foods(self, query: str, limit: int = 10) -> list[dict]:
+        """Rank foods whose name contains every word typed so far.
 
-        if not self.feature_names:
-            raise ValueError("ML metadata must define feature_names or feature_columns.")
-
-        # Load models
-        try:
-            self.classifier = joblib.load(ml_dir / "best_meal_classifier.pkl")
-            self.scaler = joblib.load(ml_dir / "feature_scaler.pkl")
-            self.label_encoder = joblib.load(ml_dir / "label_encoder.pkl")
-            self.recommender = joblib.load(ml_dir / "food_recommender.pkl")
-        except Exception as e:
-            logger.error(f"Failed to load ML models: {e}")
-            raise
-
-        # Load dataset
-        try:
-            self.dataset = pd.read_csv(ml_dir / "CaloriX_Nutrition_Dataset_Clean.csv")
-            self.dataset = self._augment_dataset_features(self.dataset)
-
-            # Pre-scale the dataset features for faster similarity search
-            if not self.dataset.empty:
-                feature_columns = list(self.scaler["numeric_features"]) + list(self.scaler["categorical_features"])
-                features_df = self.dataset[feature_columns].fillna({"category": "Unknown", "cuisine": "Unknown"}).fillna(0)
-                self.scaled_dataset_features = self.scaler["preprocessor"].transform(features_df)
-            else:
-                self.scaled_dataset_features = np.array([])
-        except Exception as e:
-            logger.error(f"Failed to load dataset: {e}")
-            raise
-            
-        logger.info("ML Service initialized successfully.")
-
-    def _ensure_bool(self, value) -> bool:
-        if isinstance(value, str):
-            return value.strip().lower() in ("true", "1", "yes", "y")
-        return bool(value)
-
-    def _to_python_primitive(self, value):
-        if isinstance(value, np.generic):
-            return value.item()
-        if isinstance(value, (np.ndarray,)):
-            return value.tolist()
-        if isinstance(value, dict):
-            return {k: self._to_python_primitive(v) for k, v in value.items()}
-        if isinstance(value, (list, tuple)):
-            return [self._to_python_primitive(v) for v in value]
-        return value
-
-    def _augment_dataset_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        if df.empty:
-            return df
-
-        data = df.copy()
-        data["serving_size_g"] = pd.to_numeric(data.get("serving_size_g", 0), errors="coerce").fillna(0.0)
-        data["calories"] = pd.to_numeric(data.get("calories", 0), errors="coerce").fillna(0.0)
-        data["protein_g"] = pd.to_numeric(data.get("protein_g", 0), errors="coerce").fillna(0.0)
-        data["carbs_g"] = pd.to_numeric(data.get("carbs_g", 0), errors="coerce").fillna(0.0)
-        data["fat_g"] = pd.to_numeric(data.get("fat_g", 0), errors="coerce").fillna(0.0)
-
-        size = data["serving_size_g"].replace({0.0: np.nan})
-        data["protein_density"] = (data["protein_g"] / size).fillna(0.0)
-        data["fat_density"] = (data["fat_g"] / size).fillna(0.0)
-        data["carb_density"] = (data["carbs_g"] / size).fillna(0.0)
-        data["calorie_density"] = (data["calories"] / size).fillna(0.0)
-
-        data["protein_ratio"] = (data["protein_g"] / data["calories"]).replace([np.inf, -np.inf], np.nan).fillna(0.0)
-        data["fat_ratio"] = (data["fat_g"] / data["calories"]).replace([np.inf, -np.inf], np.nan).fillna(0.0)
-        data["carb_ratio"] = (data["carbs_g"] / data["calories"]).replace([np.inf, -np.inf], np.nan).fillna(0.0)
-
-        total_macro = data["protein_g"] + data["carbs_g"] + data["fat_g"]
-        data["energy_density"] = (data["calories"] / total_macro).replace([np.inf, -np.inf], np.nan).fillna(0.0)
-
-        for bool_col in ["is_vegan", "is_vegetarian", "is_halal"]:
-            if bool_col in data.columns:
-                data[bool_col] = data[bool_col].fillna(False)
-            else:
-                data[bool_col] = False
-
-        return data
-
-    def _prepare_features(self, features_dict: dict) -> pd.DataFrame:
-        row = {}
-        for feature in self.feature_names:
-            if feature in {"category", "cuisine"}:
-                row[feature] = features_dict.get(feature, None)
-            elif feature in {"is_vegan", "is_vegetarian", "is_halal"}:
-                row[feature] = self._ensure_bool(features_dict.get(feature, False))
-            else:
-                value = features_dict.get(feature, 0.0)
-                row[feature] = float(value) if value not in (None, "") else 0.0
-
-        # Derived nutrition features
-        row["protein_density"] = row["protein_g"] / row["serving_size_g"] if row["serving_size_g"] else 0.0
-        row["fat_density"] = row["fat_g"] / row["serving_size_g"] if row["serving_size_g"] else 0.0
-        row["carb_density"] = row["carbs_g"] / row["serving_size_g"] if row["serving_size_g"] else 0.0
-        row["calorie_density"] = row["calories"] / row["serving_size_g"] if row["serving_size_g"] else 0.0
-        row["protein_ratio"] = row["protein_g"] / row["calories"] if row["calories"] else 0.0
-        row["fat_ratio"] = row["fat_g"] / row["calories"] if row["calories"] else 0.0
-        row["carb_ratio"] = row["carbs_g"] / row["calories"] if row["calories"] else 0.0
-        total_macro = row["protein_g"] + row["carbs_g"] + row["fat_g"]
-        row["energy_density"] = row["calories"] / total_macro if total_macro else 0.0
-
-        # Preserve food_name for the NearestNeighbors recommender string construction
-        if "food_name" in features_dict:
-            row["food_name"] = features_dict.get("food_name", "")
-
-        # Preserve the original feature order for the classifier, appending any extra keys (like food_name)
-        ordered_columns = self.feature_names + [k for k in row.keys() if k not in self.feature_names]
-        return pd.DataFrame([row], columns=ordered_columns)
-
-    def predict(self, features_dict: dict) -> str:
-        """Predict food category based on features."""
-        feature_df = self._prepare_features(features_dict)
-        prediction = self.classifier.predict(feature_df)[0]
-        if isinstance(prediction, (int, np.integer)):
-            prediction = self.label_encoder.inverse_transform([prediction])[0]
-        return str(prediction)
-
-    def get_similar_foods(self, features_dict: dict, top_k: int = 5) -> list:
-        """Find the top K most similar foods in the dataset."""
-        if self.dataset.empty or not hasattr(self, "recommender"):
+        The last words may be incomplete. If nothing matches, fall back to
+        character similarity so typos ("chiken brest") still find something.
+        """
+        wanted = tokenize(_EVERYDAY_NAMES.get(query.strip().lower(), query))
+        if not wanted:
             return []
 
-        feature_df = self._prepare_features(features_dict)
-        feature_row = feature_df.iloc[0]
-        numeric_values = np.array(
-            [float(feature_row.get(col, 0.0)) for col in self.recommender["numeric_columns"]],
-            dtype=float,
-        ).reshape(1, -1)
-        
-        if "scaler" in self.recommender:
-            numeric_values = self.recommender["scaler"].transform(numeric_values)
-        if "numeric_weight" in self.recommender:
-            numeric_values = numeric_values * self.recommender["numeric_weight"]
+        ranked = []
+        for i, tokens in enumerate(self._tokens):
+            score = self._match_score(wanted, tokens)
+            if score is None:
+                continue
+            group = self.foods[i].category
+            score -= _NICHE_GROUPS.get(group, 0.0)
+            if group in _EATEN_COOKED and "raw" in tokens and "raw" not in wanted:
+                score -= _RAW_PENALTY
+            if self.foods[i].food_id in self._popular:
+                score += _POPULAR_BONUS
+            ranked.append((score, -i))
+        ranked.sort(reverse=True)
+        rows = [-neg for _, neg in ranked[:limit]]
 
-        text_value = " ".join(
+        if not rows:
+            similarity = self._cosine("char", " ".join(wanted))
+            rows = [i for i in np.argsort(-similarity)[:limit] if similarity[i] > 0.25]
+        return [asdict(self.foods[i]) for i in rows]
+
+    @staticmethod
+    def _match_score(wanted: list[str], tokens: list[str]) -> float | None:
+        score = 0.0
+        for word in wanted:
+            best = 0.0
+            for position, token in enumerate(tokens):
+                if token == word:
+                    value = 3.0
+                elif token.startswith(word):
+                    value = 1.5
+                else:
+                    continue
+                best = max(best, value + 2.0 / (1 + position))
+            if not best:
+                return None
+            score += best
+        # Short names are the plain version of a food; long ones are variants.
+        score -= 0.12 * len(tokens)
+        plainness = sum(_PLAIN_WORDS.get(t, 0.0) for t in set(tokens) if t not in wanted)
+        return score + max(-2.5, min(1.0, plainness))
+
+    # ── Classification ───────────────────────────────────────────────
+
+    def predict_group(
+        self, food_name: str, protein_g: float, carbs_g: float, fat_g: float
+    ) -> tuple[str | None, float]:
+        """Predict the food group and its probability; None when unsure."""
+        text = [model_text(food_name)]
+        features = sp.hstack(
             [
-                str(feature_row.get("food_name", "")),
-                str(feature_row.get("category", "")),
-                str(feature_row.get("cuisine", "")),
-            ]
-        ).strip()
-        if not text_value:
-            text_value = f"{feature_row.get('category', '')} {feature_row.get('cuisine', '')}".strip()
+                self._classifier["word"].transform(text),
+                self._classifier["char"].transform(text),
+                sp.csr_matrix(energy_shares(protein_g, carbs_g, fat_g)[None, :] * SHARES_WEIGHT),
+            ],
+            format="csr",
+        )
+        probabilities = self._classifier["model"].predict_proba(features)[0]
+        best = int(np.argmax(probabilities))
+        confidence = float(probabilities[best])
+        if confidence < MIN_CONFIDENCE:
+            return None, confidence
+        return str(self._classifier["model"].classes_[best]), confidence
 
-        try:
-            text_vector = self.recommender["tfidf"].transform([text_value]).toarray()
-            
-            # The loaded NearestNeighbors model may have been trained only on text features
-            # or on a combination of numeric and text features. We check n_features_in_ to be sure.
-            if getattr(self.recommender["nn_model"], "n_features_in_", None) == text_vector.shape[1]:
-                query_vector = text_vector
-            else:
-                query_vector = np.hstack([numeric_values, text_vector])
-                
-            n_neighbors = min(top_k + 1, len(self.recommender["food_frame"]))
-            distances, indices = self.recommender["nn_model"].kneighbors(query_vector, n_neighbors=n_neighbors)
-        except Exception as e:
-            logger.warning(f"Food recommender fallback activated: {e}")
-            return []
+    # ── Recommendations ──────────────────────────────────────────────
 
-        results = []
-        for dist, idx in zip(distances[0], indices[0]):
-            row = self.recommender["food_frame"].iloc[idx]
-            food_name = row.get("food_name", None)
-            category = row.get("category", None)
+    def _cosine(self, kind: str, text: str) -> np.ndarray:
+        query = self._index[kind].transform([text])
+        return np.asarray((self._index[f"{kind}_matrix"] @ query.T).todense()).ravel()
 
-            result_features = {}
-            for col in self.recommender["numeric_columns"]:
-                if col in row:
-                    value = row[col]
-                    if pd.isna(value):
-                        value = 0.0
-                    result_features[col] = float(self._to_python_primitive(value))
-            for text_col in ["category", "cuisine", "is_vegan", "is_vegetarian", "is_halal"]:
-                if text_col in row:
-                    result_features[text_col] = self._to_python_primitive(row[text_col])
+    def similar_foods(
+        self,
+        food_name: str,
+        calories: float,
+        protein_g: float,
+        carbs_g: float,
+        fat_g: float,
+        weight_g: float | None = None,
+        food_id: int | None = None,
+        top_k: int = 5,
+    ) -> list[dict]:
+        """Foods with a similar name and nutrition profile, best first."""
+        nutrition = self._index["nutrition"]
+        row = self._row_by_id.get(food_id) if food_id is not None else None
+        if row is not None:
+            target = nutrition[row]
+            food_name = self.foods[row].food_name
+            columns = slice(None)
+        elif weight_g:
+            factor = 100.0 / weight_g
+            target = nutrition_vector(
+                calories * factor, protein_g * factor, carbs_g * factor, fat_g * factor
+            )
+            columns = slice(None)
+        else:
+            # Portion unknown: only the energy split is comparable.
+            target = energy_shares(protein_g, carbs_g, fat_g)
+            columns = slice(0, 3)
 
-            results.append({
-                "food_name": str(food_name) if food_name is not None else "",
-                "distance": float(dist),
-                "category": str(category) if category else None,
-                "features": result_features,
-            })
+        text = " ".join(tokenize(food_name))
+        name_score = 0.6 * self._cosine("word", text) + 0.4 * self._cosine("char", text)
+        distance = np.linalg.norm(nutrition[:, columns] - target, axis=1)
+        nutrition_score = np.exp(-distance / NUTRITION_SCALE)
+        score = TEXT_WEIGHT * name_score + NUTRITION_WEIGHT * nutrition_score
 
+        own_name = text
+        results: list[dict] = []
+        seen: dict[str, int] = {}
+        for i in np.argsort(-score):
+            food = self.foods[i]
+            if i == row or " ".join(self._tokens[i]) == own_name:
+                continue
+            # USDA lists dozens of near-identical variants; keep the list useful.
+            family = " ".join(self._tokens[i][:3])
+            if seen.get(family, 0) >= 1:
+                continue
+            seen[family] = seen.get(family, 0) + 1
+            results.append({**asdict(food), "similarity": round(float(score[i]), 4)})
+            if len(results) == top_k:
+                break
         return results
 
-    def search_foods(self, query: str, limit: int = 10) -> list:
-        """Search foods by name in the dataset."""
-        if self.dataset.empty or not query:
-            return []
 
-        mask = self.dataset["food_name"].str.contains(query, case=False, na=False)
-        matches = self.dataset[mask].head(limit)
-        
-        results = []
-        for _, row in matches.iterrows():
-            results.append({
-                "food_name": str(row.get("food_name", "")),
-                "category": str(row.get("category", "")),
-                "calories": float(row.get("calories", 0)),
-                "protein_g": float(row.get("protein_g", 0)),
-                "carbs_g": float(row.get("carbs_g", 0)),
-                "fat_g": float(row.get("fat_g", 0)),
-                "serving_size_g": float(row.get("serving_size_g", 0)),
-            })
-        return results
-
-# Instantiate the singleton instance so it's loaded upon import
-ml_service = MLService()
+@lru_cache(maxsize=1)
+def get_ml_service() -> MLService:
+    """Load once, on first use (the app warms this up at startup)."""
+    return MLService()
