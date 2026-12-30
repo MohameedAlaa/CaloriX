@@ -49,6 +49,7 @@ class FakeGemini:
         self.models: list[str] = []
         self.failures: dict[str, int] = {}  # model -> HTTP status
         self.replies: list[dict] = []  # queued candidate parts, used first
+        self.key_refused = False
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -57,6 +58,10 @@ class FakeGemini:
                 model = re.search(r"models/([^:]+):", self.path).group(1)
                 fake.requests.append(body)
                 fake.models.append(model)
+                if fake.key_refused:  # as Google words it, with a 400
+                    details = [{"reason": "API_KEY_INVALID"}]
+                    error = {"code": 400, "message": "fake", "details": details}
+                    return self.send(400, {"error": error})
                 if status := fake.failures.get(model):
                     return self.send(status, {"error": {"code": status, "message": "fake"}})
                 parts = [fake.replies.pop(0)] if fake.replies else [fake.default_part(body)]
@@ -85,6 +90,7 @@ class FakeGemini:
         self.models.clear()
         self.failures.clear()
         self.replies.clear()
+        self.key_refused = False
 
     @staticmethod
     def default_part(body: dict) -> dict:

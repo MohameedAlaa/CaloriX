@@ -45,7 +45,8 @@ def generate(contents, config: types.GenerateContentConfig) -> types.GenerateCon
         try:
             return client.models.generate_content(model=model, contents=contents, config=config)
         except errors.APIError as exc:
-            last_code = exc.code
+            # Google answers a wrong or expired key with 400, not 401.
+            last_code = 401 if "API_KEY_INVALID" in str(exc.details) else exc.code
             logger.warning("Gemini model %s failed: %s %s", model, exc.code, exc.message)
             if exc.code not in (404, 429, 500, 503):
                 break

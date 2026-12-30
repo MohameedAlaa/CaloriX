@@ -75,6 +75,13 @@ def test_provider_errors_are_clean(client, user, gemini, status, expected):
     assert "fake" not in response.json()["detail"]
 
 
+def test_a_wrong_key_is_named(client, user, gemini):
+    gemini.key_refused = True
+    response = suggest(client, user)
+    assert response.status_code == 503
+    assert "API key" in response.json()["detail"]
+
+
 def test_unreachable_provider_is_clean(client, user, monkeypatch):
     unreachable = genai.Client(
         api_key="k", http_options=types.HttpOptions(base_url="http://127.0.0.1:9", timeout=2000)
