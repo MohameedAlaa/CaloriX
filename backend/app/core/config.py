@@ -50,7 +50,7 @@ class Settings(BaseSettings):
         "gemini-3.8-flash",
         "gemini-3.5-flash",
         "gemini-flash-latest",
-        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
     ]
     GEMINI_TIMEOUT_SECONDS: int = 60
     AI_REQUESTS_PER_HOUR: int = 60

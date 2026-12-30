@@ -75,6 +75,13 @@ def test_provider_errors_are_clean(client, user, gemini, status, expected):
     assert "fake" not in response.json()["detail"]
 
 
+def test_a_busy_model_is_named_even_if_the_last_one_is_gone(client, user, gemini):
+    gemini.failures.update({"model-a": 503, "model-b": 404})
+    response = suggest(client, user)
+    assert response.status_code == 503
+    assert "busy" in response.json()["detail"]
+
+
 def test_a_wrong_key_is_named(client, user, gemini):
     gemini.key_refused = True
     response = suggest(client, user)
