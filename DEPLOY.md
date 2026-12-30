@@ -50,7 +50,7 @@ The button appears once Render has a client ID. Nothing changes on Vercel.
 
 Codes confirm a new address, sign in without a password and reset a forgotten one. They go out through [Brevo](https://www.brevo.com)'s web API, because Render's free plan blocks SMTP.
 
-1. Create a free Brevo account and confirm your email address. It becomes the sender.
+1. Create a free Brevo account. Under **Senders**, check that your address is listed as verified; if not, add it and confirm it.
 2. Create a key under **SMTP & API → API keys** (not an SMTP key).
 3. Under **Security → Authorized IPs**, turn off blocking of unknown addresses for the API. Render's free plan has no fixed address, so requests would be refused later.
 4. On Render, set `BREVO_API_KEY` to the key.
