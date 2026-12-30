@@ -42,18 +42,28 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(SIGNED_OUT, logout);
   }, [logout]);
 
-  const login = useCallback(async (email, password) => {
-    tokens.save(await authService.login({ email, password }));
+  // Every way in ends here. The server answers with tokens, or with a
+  // challenge (returned to the page) when it emailed a code first.
+  const enter = useCallback(async (answer) => {
+    if (answer.challenge_id) return answer;
+    tokens.save(answer);
     setUser(await authService.getMe());
     setError(null);
+    return null;
   }, []);
 
-  const register = useCallback(
-    async (username, email, password) => {
-      await authService.register({ username, email, password });
-      await login(email, password);
-    },
-    [login],
+  const login = useCallback(
+    async (email, password) => enter(await authService.login({ email, password })),
+    [enter],
+  );
+  const register = useCallback(async (data) => enter(await authService.register(data)), [enter]);
+  const signInWithGoogle = useCallback(
+    async (credential) => enter(await authService.google(credential)),
+    [enter],
+  );
+  const verifyCode = useCallback(
+    async (data) => enter(await authService.verifyCode(data)),
+    [enter],
   );
 
   const changePassword = useCallback(async (current_password, new_password) => {
@@ -62,8 +72,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const deleteAccount = useCallback(
-    async (password) => {
-      await authService.deleteAccount(password);
+    async (proof) => {
+      await authService.deleteAccount(proof);
       logout();
     },
     [logout],
@@ -77,12 +87,14 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user),
       login,
       register,
+      signInWithGoogle,
+      verifyCode,
       logout,
       changePassword,
       deleteAccount,
       retry: restoreSession,
     }),
-    [user, loading, error, login, register, logout, changePassword, deleteAccount, restoreSession],
+    [user, loading, error, login, register, signInWithGoogle, verifyCode, logout, changePassword, deleteAccount, restoreSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

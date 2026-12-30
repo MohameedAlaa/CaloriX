@@ -22,17 +22,19 @@ def hash_password(plain: str) -> str:
     return bcrypt.hashpw(plain.encode()[:_BCRYPT_MAX_BYTES], bcrypt.gensalt()).decode()
 
 
-def verify_password(plain: str, hashed: str) -> bool:
+def verify_password(plain: str, hashed: str | None) -> bool:
     """Verify a plain-text password against its bcrypt hash."""
+    if hashed is None:
+        return False
     try:
         return bcrypt.checkpw(plain.encode()[:_BCRYPT_MAX_BYTES], hashed.encode())
     except ValueError:
         return False
 
 
-def _password_mark(hashed_password: str) -> str:
+def _password_mark(hashed_password: str | None) -> str:
     """Short fingerprint put in every token, so a new password ends old sessions."""
-    return hashlib.sha256(hashed_password.encode()).hexdigest()[:16]
+    return hashlib.sha256((hashed_password or "").encode()).hexdigest()[:16]
 
 
 def _create_token(user: User, token_type: TokenType, lifetime: timedelta) -> str:

@@ -18,12 +18,14 @@ There are no tables to create. The API runs its migrations every time it starts.
 ## 2. Render: the API
 
 1. **New → Blueprint**, then choose this repository. Render reads [`render.yaml`](render.yaml).
-2. Fill in the two values it asks for:
+2. Fill in the values it asks for. Only the first is required:
 
    | Variable | Value |
    | --- | --- |
    | `DATABASE_URL` | The Session pooler string, with the real password |
    | `GEMINI_API_KEY` | A key from [Google AI Studio](https://aistudio.google.com/apikey). Without it everything works except the AI pages |
+   | `GOOGLE_CLIENT_ID` | For "Continue with Google", see [step 4](#4-google-sign-in) |
+   | `BREVO_API_KEY`, `EMAIL_FROM` | For emailed codes, see [step 5](#5-emailed-codes) |
 
 3. When the deploy is live, open `https://<your-service>.onrender.com/api/v1/health/ready`. It answers only if the API can reach the database.
 
@@ -35,7 +37,29 @@ There are no tables to create. The API runs its migrations every time it starts.
 2. **Settings → Environment Variables**: add `VITE_API_URL` = `https://<your-service>.onrender.com`.
 3. **Redeploy.** Vite puts the address into the build, so a new value has no effect until then.
 
-## 4. Check it
+## 4. Google sign-in
+
+The button appears once Render has a client ID. Nothing changes on Vercel.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/auth/clients) choose or create a project, and fill in **Branding** (app name and your email) if it asks.
+2. **Clients → Create client → Web application.** Under **Authorized JavaScript origins** add `https://calorix-nutrition.vercel.app` (and `http://localhost:5173` for development). No redirect URI is needed.
+3. **Audience → Publish app.** Until then only the test users you list can sign in.
+4. On Render, set `GOOGLE_CLIENT_ID` to the client ID, which ends in `.apps.googleusercontent.com`. The client secret is not used.
+
+## 5. Emailed codes
+
+Codes confirm a new address, sign in without a password and reset a forgotten one. They go out through [Brevo](https://www.brevo.com)'s web API, because Render's free plan blocks SMTP.
+
+1. Create a free Brevo account and verify your address under **Senders**.
+2. Create a key under **SMTP & API → API keys** (not an SMTP key).
+3. Under **Security → Authorized IPs**, turn off blocking of unknown addresses for the API. Render's free plan has no fixed address, so requests would be refused later.
+4. On Render, set `BREVO_API_KEY` to the key and `EMAIL_FROM` to the verified address.
+
+With a Gmail or similar address, Brevo sends from a replacement address of its own. To send from your own, authenticate a domain you own in Brevo.
+
+Accounts created before this was set up confirm their address the next time they sign in.
+
+## 6. Check it
 
 Register an account, fill in the profile, log a meal, reload the page, and ask the AI Coach something.
 
@@ -46,6 +70,9 @@ Register an account, fill in the profile, log a meal, reload the page, and ask t
 | Render log: `SECRET_KEY must be set` | The variable was removed from Render |
 | Render log: `could not translate host name` or `Network is unreachable` | `DATABASE_URL` is the direct connection, not the Session pooler |
 | Render log: `password authentication failed` | Wrong password in `DATABASE_URL`, or special characters not percent-encoded |
+| No Google button | `GOOGLE_CLIENT_ID` is missing on Render, or a browser extension blocks Google's script |
+| Google says `origin_mismatch` or the button does nothing | The site's address is not in the client's authorized JavaScript origins |
+| "The email could not be sent" | Render's log has a `Brevo refused an email` line with the reason: wrong key, unverified sender or unknown IP address |
 | AI pages say "AI features are not configured on this server" | `GEMINI_API_KEY` is missing |
 
 ## Free plan limits

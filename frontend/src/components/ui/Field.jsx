@@ -3,9 +3,10 @@ import { Eye, EyeOff } from "lucide-react";
 
 /**
  * A labelled input. Pass `children` (options) to get a select instead.
+ * `labelAside` goes at the end of the label row, e.g. a link.
  * Password inputs get a button to show what was typed.
  */
-export default function Field({ label, hint, children, className = "", inputClassName = "", type, ...props }) {
+export default function Field({ label, labelAside, hint, children, className = "", inputClassName = "", type, ...props }) {
   const id = useId();
   const [revealed, setRevealed] = useState(false);
   const Input = children ? "select" : "input";
@@ -14,9 +15,12 @@ export default function Field({ label, hint, children, className = "", inputClas
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="cx-label">
-        {label}
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className="cx-label">
+          {label}
+        </label>
+        {labelAside}
+      </div>
       <div className="relative">
         <Input
           id={id}

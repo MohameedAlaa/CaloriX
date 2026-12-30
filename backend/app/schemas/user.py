@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -48,7 +48,32 @@ class PasswordChange(BaseModel):
 
 
 class AccountDeletion(BaseModel):
-    password: str = Field(..., max_length=128)
+    """The password, or the email address for accounts that have none."""
+
+    password: str = Field("", max_length=128)
+    email: str = Field("", max_length=255)
+
+
+class CodeRequest(_EmailModel):
+    purpose: Literal["login", "reset"]
+
+
+class CodeResend(BaseModel):
+    challenge_id: str = Field(..., max_length=64)
+
+
+class CodeVerify(CodeResend):
+    code: str = Field(..., max_length=12)
+    new_password: NewPassword | None = None
+
+    @field_validator("code")
+    @classmethod
+    def _digits(cls, value: str) -> str:
+        return "".join(value.split())  # pasted as "123 456"
+
+
+class GoogleCredential(BaseModel):
+    credential: str = Field(..., max_length=5000)
 
 
 class RefreshRequest(BaseModel):
@@ -63,6 +88,8 @@ class UserResponse(BaseModel):
     email: str
     username: str
     is_active: bool
+    email_verified: bool
+    has_password: bool
     created_at: datetime
 
 
@@ -70,3 +97,18 @@ class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+
+
+class Challenge(BaseModel):
+    """A code was emailed. Send it back with the id to go on."""
+
+    challenge_id: str
+    email: str
+    expires_in: int
+
+
+class AuthConfig(BaseModel):
+    """Which ways to sign in this server is set up for."""
+
+    google_client_id: str | None
+    email_codes: bool

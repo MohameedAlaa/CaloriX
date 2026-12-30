@@ -25,7 +25,7 @@ CaloriX tracks what you eat against calorie and macro targets worked out from yo
 - **Food search**: USDA foods plus 24 Egyptian dishes such as koshari, foul and molokhia. Suggests similar foods.
 - **Metrics**: 7, 30 and 90 days of calories, macro split, streak and days on target.
 - **AI**: meal ideas from your ingredients, nutrition estimates from a photo, and a coach that knows your targets and can log, delete and update for you.
-- **Account**: change your password (which signs out other devices) or delete the account with all its data.
+- **Account**: sign up with an emailed code or with Google, sign in with a password, a code or Google, reset a forgotten password, or delete the account with all its data.
 
 ## How it works
 
@@ -35,6 +35,7 @@ flowchart LR
     API --> DB[("PostgreSQL<br/>Supabase")]
     API --> ML["Food table and<br/>scikit-learn models"]
     API --> Gemini["Google Gemini"]
+    API --> Brevo["Brevo<br/>emailed codes"]
 ```
 
 | Part | Built with |
@@ -42,7 +43,7 @@ flowchart LR
 | `frontend/` | React 18, Vite 8, React Router 7, Tailwind CSS 3 |
 | `backend/app/` | FastAPI, SQLAlchemy 2, Pydantic 2, Alembic migrations in `backend/migrations/` |
 | `backend/ml_pipeline/` | Data cleaning and model training with pandas and scikit-learn |
-| `backend/tests/` | pytest, on SQLite and PostgreSQL, with a local stand-in for Gemini |
+| `backend/tests/` | pytest, on SQLite and PostgreSQL, with local stand-ins for Gemini, Google sign-in and email |
 
 ## Run it locally
 
@@ -55,7 +56,7 @@ cd backend
 python -m venv venv
 source venv/bin/activate        # Windows: .\venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-cp .env.example .env            # add GEMINI_API_KEY for the AI pages
+cp .env.example .env            # the optional keys are explained there
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
@@ -76,6 +77,10 @@ cd frontend && npm run lint && npm run build
 ```
 
 To put it online, follow [DEPLOY.md](DEPLOY.md).
+
+**How sign-in works.** Google and emailed codes are each off until their keys are set (see [DEPLOY.md](DEPLOY.md)); the site asks the API which are on. A code lasts 10 minutes, allows 5 tries, is stored hashed, and only works in the browser that asked for it. If an address was never confirmed, the first person to prove it is theirs gets the account and any earlier password on it is dropped.
+
+To try both offline, run `python -m tests.fake_accounts` in `backend/` and set `BREVO_API_URL=http://127.0.0.1:9098/email`, `BREVO_API_KEY=x` and `EMAIL_FROM=hello@example.com`. The code sent to an address is at `http://127.0.0.1:9098/last-code?<address>`.
 
 ## Food data and models
 
@@ -102,12 +107,15 @@ python -m ml_pipeline.clean_data && python -m ml_pipeline.train
 
 ## API
 
-All paths start with `/api/v1`. Everything except health, register, login and refresh needs `Authorization: Bearer <access_token>`.
+All paths start with `/api/v1`. Everything except health and the ways to sign in needs `Authorization: Bearer <access_token>`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health`, `/health/ready` | Is the API up; can it reach the database |
 | `POST` | `/auth/register`, `/auth/login`, `/auth/refresh` | Create an account, get tokens, renew them |
+| `GET` | `/auth/config` | Whether Google and emailed codes are set up |
+| `POST` | `/auth/google` | Sign in or up with Google's credential |
+| `POST` | `/auth/code`, `/auth/code/resend`, `/auth/code/verify` | Email a code to sign in or reset the password; use it |
 | `GET` | `/auth/me` | The signed-in user |
 | `POST` | `/auth/password`, `/auth/delete-account` | Change the password, delete the account |
 | `GET` `POST` | `/profile` | Read or save the profile and its targets |
@@ -124,7 +132,6 @@ All paths start with `/api/v1`. Everything except health, register, login and re
 
 ## Known limits
 
-- There is no "forgot password" yet; it needs an email service.
 - Photo estimates cannot see oil, sauces or what is under the top layer.
 - The numbers are for general wellness, not medical advice.
 

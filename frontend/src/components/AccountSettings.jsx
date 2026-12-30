@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useAuthConfig } from "../hooks/useAuthConfig";
 import { errorMessage } from "../lib/errors";
 import Field from "./ui/Field";
 import Notice from "./ui/Notice";
@@ -44,6 +46,8 @@ function AccountForm({ onSubmit, children, submitLabel, danger = false, onCancel
 export default function AccountSettings() {
   const { user, changePassword, deleteAccount } = useAuth();
   const toast = useToast();
+  const config = useAuthConfig();
+  const hasPassword = user.has_password !== false;
   const [open, setOpen] = useState(null); // "password" | "delete"
   const close = () => setOpen(null);
 
@@ -67,8 +71,16 @@ export default function AccountSettings() {
 
       <div className="py-5">
         <div className="flex items-center justify-between gap-4">
-          <h3 className="font-medium">Password</h3>
-          {open !== "password" && (
+          <div>
+            <h3 className="font-medium">Password</h3>
+            {!hasPassword && <p className="cx-muted mt-1 text-sm">None yet. You sign in without one.</p>}
+          </div>
+          {!hasPassword && config?.email_codes && (
+            <Link to="/forgot-password" state={{ email: user.email, from: "/profile" }} className="cx-btn-ghost shrink-0">
+              Set a password
+            </Link>
+          )}
+          {hasPassword && open !== "password" && (
             <button type="button" onClick={() => setOpen("password")} className="cx-btn-ghost">
               Change password
             </button>
@@ -96,8 +108,12 @@ export default function AccountSettings() {
           )}
         </div>
         {open === "delete" && (
-          <AccountForm onSubmit={({ password }) => deleteAccount(password)} submitLabel="Delete my account" danger onCancel={close}>
-            <Field label="Your password" name="password" type="password" autoComplete="current-password" required hint="This cannot be undone." />
+          <AccountForm onSubmit={deleteAccount} submitLabel="Delete my account" danger onCancel={close}>
+            {hasPassword ? (
+              <Field label="Your password" name="password" type="password" autoComplete="current-password" required hint="This cannot be undone." />
+            ) : (
+              <Field label="Type your email address to confirm" name="email" type="email" autoComplete="off" placeholder={user.email} required hint="This cannot be undone." />
+            )}
           </AccountForm>
         )}
       </div>

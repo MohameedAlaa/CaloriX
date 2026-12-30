@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
+    # ── Google sign-in and emailed codes (each is off while its keys are empty)
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_JWKS_URL: str = "https://www.googleapis.com/oauth2/v3/certs"
+    BREVO_API_KEY: str = ""
+    BREVO_API_URL: str = "https://api.brevo.com/v3/smtp/email"
+    EMAIL_FROM: str = ""
+
     # ── CORS ─────────────────────────────────────────────────────────
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     # Optional, e.g. ^https://calorix-.*\.vercel\.app$ for preview deployments
@@ -57,6 +64,11 @@ class Settings(BaseSettings):
             item.strip().strip("\"'").rstrip("/") for item in value if item.strip().strip("\"'")
         ]
 
+    @field_validator("GOOGLE_CLIENT_ID", "BREVO_API_KEY", "EMAIL_FROM")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        return value.strip()  # pasted into a dashboard
+
     @field_validator("DATABASE_URL")
     @classmethod
     def _normalize_database_url(cls, url: str) -> str:
@@ -77,6 +89,10 @@ class Settings(BaseSettings):
                 '(python -c "import secrets; print(secrets.token_hex(32))")'
             )
         return self
+
+    @property
+    def email_configured(self) -> bool:
+        return bool(self.BREVO_API_KEY and self.EMAIL_FROM)
 
     @property
     def is_sqlite(self) -> bool:

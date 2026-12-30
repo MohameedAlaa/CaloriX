@@ -4,9 +4,11 @@ tests against Postgres, where the schema is created by the real migrations."""
 import os
 import tempfile
 
+from tests.fake_accounts import FakeAccounts
 from tests.fake_gemini import FakeGemini
 
 fake_gemini = FakeGemini().start()
+fake_accounts = FakeAccounts().start()
 
 os.environ.update(
     DEBUG="true",
@@ -16,6 +18,8 @@ os.environ.update(
     GEMINI_API_KEY="fake-key",
     GEMINI_MODELS="model-a,model-b",
     GOOGLE_GEMINI_BASE_URL=fake_gemini.url,
+    GOOGLE_JWKS_URL=f"{fake_accounts.url}/certs",
+    BREVO_API_URL=f"{fake_accounts.url}/email",
 )
 
 import pytest  # noqa: E402
@@ -25,6 +29,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.api.v1 import auth as auth_routes  # noqa: E402
 from app.auth.dependencies import ai_limiter  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
 from app.database.session import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -51,14 +56,35 @@ def clean(client):
     with engine.begin() as connection:
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())
-    for limiter in (auth_routes.ip_limiter, auth_routes.failed_login_limiter, ai_limiter):
+    for limiter in (
+        auth_routes.ip_limiter,
+        auth_routes.failed_login_limiter,
+        auth_routes.email_limiter,
+        ai_limiter,
+    ):
         limiter.reset()
     fake_gemini.reset()
+    fake_accounts.reset()
 
 
 @pytest.fixture
 def gemini():
     return fake_gemini
+
+
+@pytest.fixture
+def mailbox(monkeypatch):
+    """Turn email on. Sent messages land in `mailbox.emails`."""
+    monkeypatch.setattr(get_settings(), "BREVO_API_KEY", "fake-key")
+    monkeypatch.setattr(get_settings(), "EMAIL_FROM", "hello@calorix.example")
+    return fake_accounts
+
+
+@pytest.fixture
+def google(monkeypatch):
+    """Turn Google sign-in on. `google.credential(...)` is what its button returns."""
+    monkeypatch.setattr(get_settings(), "GOOGLE_CLIENT_ID", fake_accounts.CLIENT_ID)
+    return fake_accounts
 
 
 @pytest.fixture
