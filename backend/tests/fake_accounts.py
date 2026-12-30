@@ -47,7 +47,7 @@ class FakeAccounts:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if self.path == "/gmail":  # Apps Script answers through a redirect
                     if fake.email_status != 201:
-                        page = "<style>p{color:red}</style><p>Script function not found:\n doPost</p>"
+                        page = "<style>p{}</style><p>Script function not found:\n doPost</p>"
                         self.send(200, page)
                         return
                     recipient = {"to": [{"email": body["to"]}], "textContent": body["text"]}
