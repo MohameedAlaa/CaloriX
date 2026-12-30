@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="CaloriX: calorie tracking and nutrition coach" width="100%" />
+  <img src="docs/banner.svg" alt="CaloriX: Egyptian dishes are typed in Arabic, and each one shows its calories" width="100%" />
 </p>
 
 <p align="center">
