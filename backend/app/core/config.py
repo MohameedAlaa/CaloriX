@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_JWKS_URL: str = "https://www.googleapis.com/oauth2/v3/certs"
     BREVO_API_KEY: str = ""
-    BREVO_API_URL: str = "https://api.brevo.com/v3/smtp/email"
-    EMAIL_FROM: str = ""
+    BREVO_API_URL: str = "https://api.brevo.com/v3"
+    EMAIL_FROM: str = ""  # empty = the verified sender of the Brevo account
 
     # ── CORS ─────────────────────────────────────────────────────────
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
 
     @property
     def email_configured(self) -> bool:
-        return bool(self.BREVO_API_KEY and self.EMAIL_FROM)
+        return bool(self.BREVO_API_KEY)
 
     @property
     def is_sqlite(self) -> bool:

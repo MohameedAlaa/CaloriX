@@ -80,7 +80,7 @@ To put it online, follow [DEPLOY.md](DEPLOY.md).
 
 **How sign-in works.** Google and emailed codes are each off until their keys are set (see [DEPLOY.md](DEPLOY.md)); the site asks the API which are on. A code lasts 10 minutes, allows 5 tries, is stored hashed, and only works in the browser that asked for it. If an address was never confirmed, the first person to prove it is theirs gets the account and any earlier password on it is dropped.
 
-To try both offline, run `python -m tests.fake_accounts` in `backend/` and set `BREVO_API_URL=http://127.0.0.1:9098/email`, `BREVO_API_KEY=x` and `EMAIL_FROM=hello@example.com`. The code sent to an address is at `http://127.0.0.1:9098/last-code?<address>`.
+To try both offline, run `python -m tests.fake_accounts` in `backend/` and set `BREVO_API_URL=http://127.0.0.1:9098` and `BREVO_API_KEY=x`. The code sent to an address is at `http://127.0.0.1:9098/last-code?<address>`.
 
 ## Food data and models
 

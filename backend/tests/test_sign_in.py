@@ -305,3 +305,19 @@ def test_deleting_the_account_forgets_pending_codes(client, mailbox, mona):
     assert post(client, "delete-account", headers=headers, password=MONA["password"]).is_success
     with engine.connect() as connection:
         assert connection.execute(EmailChallenge.__table__.select()).first() is None
+
+
+def test_a_brevo_key_is_enough_to_send_codes(client, mailbox, monkeypatch):
+    monkeypatch.setattr(get_settings(), "EMAIL_FROM", "")
+    mailbox.senders.insert(0, {"id": 2, "name": "x", "email": "new@example.com", "active": False})
+    assert client.get("/api/v1/auth/config").json()["email_codes"] is True
+    assert "challenge_id" in post(client, "register", **MONA).json()
+    assert mailbox.emails[-1]["sender"]["email"] == "owner@example.com"
+
+
+def test_without_a_verified_sender_the_email_is_reported_as_unsent(client, mailbox, monkeypatch):
+    monkeypatch.setattr(get_settings(), "EMAIL_FROM", "")
+    monkeypatch.setattr(get_settings(), "BREVO_API_KEY", "key-without-senders")
+    mailbox.senders.clear()
+    assert post(client, "register", **MONA).status_code == 503
+    assert mailbox.emails == []

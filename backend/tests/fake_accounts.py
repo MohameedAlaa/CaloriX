@@ -24,7 +24,7 @@ class FakeAccounts:
     def __init__(self, port: int = 0):
         self.emails: list[dict] = []
         self.api_keys: list[str | None] = []
-        self.email_status = 201
+        self.reset()
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -32,6 +32,8 @@ class FakeAccounts:
                 if self.path == "/certs":
                     jwk = RSAAlgorithm.to_jwk(_KEY.public_key(), as_dict=True)
                     self.send(200, {"keys": [{**jwk, "kid": "k1", "alg": "RS256", "use": "sig"}]})
+                elif self.path == "/senders":
+                    self.send(200, {"senders": fake.senders})
                 elif self.path.startswith("/last-code?"):  # /last-code?mona@gmail.com
                     self.send(200, {"code": fake.code(self.path.split("?")[1])})
                 elif self.path.startswith("/credential/"):
@@ -69,6 +71,7 @@ class FakeAccounts:
         self.emails.clear()
         self.api_keys.clear()
         self.email_status = 201
+        self.senders = [{"id": 1, "name": "Me", "email": "owner@example.com", "active": True}]
 
     def code(self, to: str | None = None) -> str:
         """The code in the last email, or in the last one to an address."""

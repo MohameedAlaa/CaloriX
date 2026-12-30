@@ -19,7 +19,7 @@ os.environ.update(
     GEMINI_MODELS="model-a,model-b",
     GOOGLE_GEMINI_BASE_URL=fake_gemini.url,
     GOOGLE_JWKS_URL=f"{fake_accounts.url}/certs",
-    BREVO_API_URL=f"{fake_accounts.url}/email",
+    BREVO_API_URL=fake_accounts.url,
 )
 
 import pytest  # noqa: E402

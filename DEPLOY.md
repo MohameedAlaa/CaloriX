@@ -25,7 +25,7 @@ There are no tables to create. The API runs its migrations every time it starts.
    | `DATABASE_URL` | The Session pooler string, with the real password |
    | `GEMINI_API_KEY` | A key from [Google AI Studio](https://aistudio.google.com/apikey). Without it everything works except the AI pages |
    | `GOOGLE_CLIENT_ID` | For "Continue with Google", see [step 4](#4-google-sign-in) |
-   | `BREVO_API_KEY`, `EMAIL_FROM` | For emailed codes, see [step 5](#5-emailed-codes) |
+   | `BREVO_API_KEY` | For emailed codes, see [step 5](#5-emailed-codes) |
 
 3. When the deploy is live, open `https://<your-service>.onrender.com/api/v1/health/ready`. It answers only if the API can reach the database.
 
@@ -50,10 +50,12 @@ The button appears once Render has a client ID. Nothing changes on Vercel.
 
 Codes confirm a new address, sign in without a password and reset a forgotten one. They go out through [Brevo](https://www.brevo.com)'s web API, because Render's free plan blocks SMTP.
 
-1. Create a free Brevo account and verify your address under **Senders**.
+1. Create a free Brevo account and confirm your email address. It becomes the sender.
 2. Create a key under **SMTP & API → API keys** (not an SMTP key).
 3. Under **Security → Authorized IPs**, turn off blocking of unknown addresses for the API. Render's free plan has no fixed address, so requests would be refused later.
-4. On Render, set `BREVO_API_KEY` to the key and `EMAIL_FROM` to the verified address.
+4. On Render, set `BREVO_API_KEY` to the key.
+
+The API uses the first verified sender in the account. If you have several, name one in `EMAIL_FROM`.
 
 With a Gmail or similar address, Brevo sends from a replacement address of its own. To send from your own, authenticate a domain you own in Brevo.
 
@@ -72,7 +74,7 @@ Register an account, fill in the profile, log a meal, reload the page, and ask t
 | Render log: `password authentication failed` | Wrong password in `DATABASE_URL`, or special characters not percent-encoded |
 | No Google button | `GOOGLE_CLIENT_ID` is missing on Render, or a browser extension blocks Google's script |
 | Google says `origin_mismatch` or the button does nothing | The site's address is not in the client's authorized JavaScript origins |
-| "The email could not be sent" | Render's log has a `Brevo refused an email` line with the reason: wrong key, unverified sender or unknown IP address |
+| "The email could not be sent" | Render's log has a `Brevo` line with the reason: wrong key, unverified sender or unknown IP address |
 | AI pages say "AI features are not configured on this server" | `GEMINI_API_KEY` is missing |
 
 ## Free plan limits

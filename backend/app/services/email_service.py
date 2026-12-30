@@ -4,6 +4,7 @@ import json
 import logging
 import urllib.error
 import urllib.request
+from functools import lru_cache
 
 from fastapi import HTTPException, status
 
@@ -45,32 +46,51 @@ If you didn't ask for it, you can ignore this email.
 """
 
 
+def _brevo(path: str, api_key: str, body: dict | None = None) -> dict:
+    """Call Brevo: POST with a body, GET without."""
+    request = urllib.request.Request(
+        get_settings().BREVO_API_URL + path,
+        data=json.dumps(body).encode() if body else None,
+        headers={
+            "api-key": api_key,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+
+@lru_cache(maxsize=1)
+def _verified_sender(api_key: str) -> str:
+    """The account's first verified sender. Failures are not cached."""
+    for sender in _brevo("/senders", api_key).get("senders", []):
+        if sender.get("active"):
+            return sender["email"]
+    raise LookupError("the account has no verified sender")
+
+
 def send_code(email: str, purpose: str, code: str, minutes: int) -> None:
     """Email a code; 503 if the email service does not accept it."""
     settings = get_settings()
     values = {"title": _SUBJECTS[purpose], "code": code, "minutes": minutes}
     message = {
-        "sender": {"name": settings.APP_NAME, "email": settings.EMAIL_FROM},
         "to": [{"email": email}],
         "subject": f"{code} is your {settings.APP_NAME} code",
         "htmlContent": _HTML.format(**values),
         "textContent": _TEXT.format(**values),
     }
-    request = urllib.request.Request(
-        settings.BREVO_API_URL,
-        data=json.dumps(message).encode(),
-        headers={
-            "api-key": settings.BREVO_API_KEY,
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-    )
+    api_key = settings.BREVO_API_KEY
     try:
-        with urllib.request.urlopen(request, timeout=15):
-            return
+        sender = settings.EMAIL_FROM or _verified_sender(api_key)
+        message["sender"] = {"name": settings.APP_NAME, "email": sender}
+        _brevo("/smtp/email", api_key, message)
+        return
     except urllib.error.HTTPError as error:
         # The body says why (unverified sender, unknown IP, quota), not the key.
         logger.error("Brevo refused an email: %s %s", error.code, error.read(500))
+    except LookupError as error:
+        logger.error("Brevo cannot send yet: %s", error)
     except OSError as error:
         logger.error("Brevo could not be reached: %s", error)
     raise HTTPException(
