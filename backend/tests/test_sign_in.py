@@ -321,3 +321,25 @@ def test_without_a_verified_sender_the_email_is_reported_as_unsent(client, mailb
     mailbox.senders.clear()
     assert post(client, "register", **MONA).status_code == 503
     assert mailbox.emails == []
+
+
+# ── Sending through Gmail ────────────────────────────────────────────
+@pytest.fixture
+def gmail(mailbox, monkeypatch):
+    monkeypatch.setattr(get_settings(), "BREVO_API_KEY", "")
+    monkeypatch.setattr(get_settings(), "GMAIL_SCRIPT_URL", f"{mailbox.url}/gmail")
+    return mailbox
+
+
+def test_codes_can_be_sent_through_gmail(client, gmail):
+    assert client.get(f"{AUTH}/config").json()["email_codes"] is True
+    challenge = post(client, "register", **MONA).json()
+    assert gmail.emails[-1]["to"] == [{"email": MONA["email"]}]
+    assert gmail.emails[-1]["name"] == "CaloriX"
+    assert gmail.code() in gmail.emails[-1]["html"]
+    assert verify(client, challenge, gmail.code()).is_success
+
+
+def test_gmail_script_error_page_is_reported(client, gmail):
+    gmail.email_status = 500
+    assert post(client, "register", **MONA).status_code == 503

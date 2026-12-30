@@ -1,4 +1,4 @@
-"""Sends email through Brevo's HTTPS API (Render's free plan blocks SMTP)."""
+"""Sends email over HTTPS (Render's free plan blocks SMTP), through Gmail or Brevo."""
 
 import json
 import logging
@@ -46,53 +46,72 @@ If you didn't ask for it, you can ignore this email.
 """
 
 
-def _brevo(path: str, api_key: str, body: dict | None = None) -> dict:
-    """Call Brevo: POST with a body, GET without."""
+def _request(url: str, body: dict | None = None, **headers: str) -> dict:
+    """POST a JSON body, or GET without one, and read the JSON answer."""
     request = urllib.request.Request(
-        get_settings().BREVO_API_URL + path,
+        url,
         data=json.dumps(body).encode() if body else None,
-        headers={
-            "api-key": api_key,
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
+        headers={"Content-Type": "application/json", "Accept": "application/json", **headers},
     )
-    with urllib.request.urlopen(request, timeout=15) as response:
+    with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)
 
 
+def _send_with_gmail(to: str, subject: str, html: str, text: str) -> None:
+    settings = get_settings()
+    # A script that fails answers 200 with an HTML page, which is not JSON.
+    _request(
+        settings.GMAIL_SCRIPT_URL,
+        {"to": to, "subject": subject, "html": html, "text": text, "name": settings.APP_NAME},
+    )
+
+
 @lru_cache(maxsize=1)
-def _verified_sender(api_key: str) -> str:
+def _brevo_sender(api_key: str) -> str:
     """The account's first verified sender. Failures are not cached."""
-    for sender in _brevo("/senders", api_key).get("senders", []):
+    answer = _request(f"{get_settings().BREVO_API_URL}/senders", **{"api-key": api_key})
+    for sender in answer.get("senders", []):
         if sender.get("active"):
             return sender["email"]
-    raise LookupError("the account has no verified sender")
+    raise ValueError("the Brevo account has no verified sender")
+
+
+def _send_with_brevo(to: str, subject: str, html: str, text: str) -> None:
+    settings = get_settings()
+    api_key = settings.BREVO_API_KEY
+    sender = settings.EMAIL_FROM or _brevo_sender(api_key)
+    message = {
+        "sender": {"name": settings.APP_NAME, "email": sender},
+        "to": [{"email": to}],
+        "subject": subject,
+        "htmlContent": html,
+        "textContent": text,
+    }
+    _request(f"{settings.BREVO_API_URL}/smtp/email", message, **{"api-key": api_key})
 
 
 def send_code(email: str, purpose: str, code: str, minutes: int) -> None:
     """Email a code; 503 if the email service does not accept it."""
     settings = get_settings()
     values = {"title": _SUBJECTS[purpose], "code": code, "minutes": minutes}
-    message = {
-        "to": [{"email": email}],
-        "subject": f"{code} is your {settings.APP_NAME} code",
-        "htmlContent": _HTML.format(**values),
-        "textContent": _TEXT.format(**values),
-    }
-    api_key = settings.BREVO_API_KEY
+    name, send = (
+        ("Gmail script", _send_with_gmail)
+        if settings.GMAIL_SCRIPT_URL
+        else ("Brevo", _send_with_brevo)
+    )
     try:
-        sender = settings.EMAIL_FROM or _verified_sender(api_key)
-        message["sender"] = {"name": settings.APP_NAME, "email": sender}
-        _brevo("/smtp/email", api_key, message)
+        send(
+            email,
+            f"{code} is your {settings.APP_NAME} code",
+            _HTML.format(**values),
+            _TEXT.format(**values),
+        )
         return
     except urllib.error.HTTPError as error:
         # The body says why (unverified sender, unknown IP, quota), not the key.
-        logger.error("Brevo refused an email: %s %s", error.code, error.read(500))
-    except LookupError as error:
-        logger.error("Brevo cannot send yet: %s", error)
-    except OSError as error:
-        logger.error("Brevo could not be reached: %s", error)
+        logger.error("%s refused an email: %s %s", name, error.code, error.read(500))
+    except (OSError, ValueError) as error:  # unreachable, or not the answer expected
+        logger.error("%s could not send an email: %s", name, error)
     raise HTTPException(
         status.HTTP_503_SERVICE_UNAVAILABLE,
         "The email could not be sent. Please try again in a few minutes.",

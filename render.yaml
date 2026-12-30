@@ -27,5 +27,5 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: BREVO_API_KEY
+      - key: GMAIL_SCRIPT_URL
         sync: false

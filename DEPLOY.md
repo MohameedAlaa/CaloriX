@@ -25,7 +25,7 @@ There are no tables to create. The API runs its migrations every time it starts.
    | `DATABASE_URL` | The Session pooler string, with the real password |
    | `GEMINI_API_KEY` | A key from [Google AI Studio](https://aistudio.google.com/apikey). Without it everything works except the AI pages |
    | `GOOGLE_CLIENT_ID` | For "Continue with Google", see [step 4](#4-google-sign-in) |
-   | `BREVO_API_KEY` | For emailed codes, see [step 5](#5-emailed-codes) |
+   | `GMAIL_SCRIPT_URL` | For emailed codes, see [step 5](#5-emailed-codes) |
 
 3. When the deploy is live, open `https://<your-service>.onrender.com/api/v1/health/ready`. It answers only if the API can reach the database.
 
@@ -48,16 +48,31 @@ The button appears once Render has a client ID. Nothing changes on Vercel.
 
 ## 5. Emailed codes
 
-Codes confirm a new address, sign in without a password and reset a forgotten one. They go out through [Brevo](https://www.brevo.com)'s web API, because Render's free plan blocks SMTP.
+Codes confirm a new address, sign in without a password and reset a forgotten one. Render's free plan blocks SMTP, so they go out over HTTPS in one of two ways.
 
-1. Create a free Brevo account. Under **Senders**, check that your address is listed as verified; if not, add it and confirm it.
-2. Create a key under **SMTP & API → API keys** (not an SMTP key).
-3. Under **Security → Authorized IPs**, turn off blocking of unknown addresses for the API. Render's free plan has no fixed address, so requests would be refused later.
-4. On Render, set `BREVO_API_KEY` to the key.
+### From your Gmail
 
-The API uses the first verified sender in the account. If you have several, name one in `EMAIL_FROM`.
+A small script in your Google account sends the emails. It can send mail and nothing else, and people see your Gmail address as the sender. [Google's limit](https://developers.google.com/apps-script/guides/services/quotas) is 100 emails a day.
+
+1. Open [script.new](https://script.new), replace what is there with [`backend/gmail_sender.gs`](backend/gmail_sender.gs), and save.
+2. **Deploy → New deployment**, click the gear and choose **Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone** (not "Anyone with Google account").
+3. **Deploy → Authorize access**, and choose your account. Google warns that it hasn't verified the app, because you just wrote it: **Advanced → Go to … → Allow**.
+4. Copy the **Web app URL**, which ends in `/exec`, and set it on Render as `GMAIL_SCRIPT_URL`.
+
+Keep the URL private: anyone who has it can send mail as you. To stop it, archive the deployment under **Deploy → Manage deployments**.
+
+### Through Brevo
+
+[Brevo](https://www.brevo.com) allows 300 emails a day but may ask to confirm a phone number. It is used when `GMAIL_SCRIPT_URL` is empty.
+
+1. Under **Settings → Senders, domains, IPs**, check that your address is listed as verified.
+2. Under **Settings → SMTP & API → API keys**, create a key (not an SMTP key). A restricted key needs **Transactional email: All** and **Account: Read**.
+3. Under **Settings → Security → Authorized IPs**, turn off blocking of unknown addresses. Render's free plan has no fixed address.
+4. On Render, add `BREVO_API_KEY`. The first verified sender is used; to pick another, name it in `EMAIL_FROM`.
 
 With a Gmail or similar address, Brevo sends from a replacement address of its own. To send from your own, authenticate a domain you own in Brevo.
+
+### Accounts that already exist
 
 Accounts created before this was set up confirm their address the next time they sign in.
 
@@ -74,7 +89,7 @@ Register an account, fill in the profile, log a meal, reload the page, and ask t
 | Render log: `password authentication failed` | Wrong password in `DATABASE_URL`, or special characters not percent-encoded |
 | No Google button | `GOOGLE_CLIENT_ID` is missing on Render, or a browser extension blocks Google's script |
 | Google says `origin_mismatch` or the button does nothing | The site's address is not in the client's authorized JavaScript origins |
-| "The email could not be sent" | Render's log has a `Brevo` line with the reason: wrong key, unverified sender or unknown IP address |
+| "The email could not be sent" | Render's log has the reason. For the Gmail script: access is not **Anyone**, the URL doesn't end in `/exec`, or the daily limit is used up. For Brevo: wrong key, unverified sender or unknown IP address |
 | AI pages say "AI features are not configured on this server" | `GEMINI_API_KEY` is missing |
 
 ## Free plan limits

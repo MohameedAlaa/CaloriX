@@ -1,4 +1,4 @@
-"""Stand-ins for Google's signing keys and the Brevo email API, over HTTP.
+"""Stand-ins for Google's signing keys, the Gmail script and Brevo, over HTTP.
 
 python -m tests.fake_accounts 9098   # also handy for running the app offline
 """
@@ -32,6 +32,8 @@ class FakeAccounts:
                 if self.path == "/certs":
                     jwk = RSAAlgorithm.to_jwk(_KEY.public_key(), as_dict=True)
                     self.send(200, {"keys": [{**jwk, "kid": "k1", "alg": "RS256", "use": "sig"}]})
+                elif self.path == "/gmail-result":
+                    self.send(200, {"ok": True})
                 elif self.path == "/senders":
                     self.send(200, {"senders": fake.senders})
                 elif self.path.startswith("/last-code?"):  # /last-code?mona@gmail.com
@@ -43,17 +45,27 @@ class FakeAccounts:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/gmail":  # Apps Script answers through a redirect
+                    if fake.email_status != 201:
+                        self.send(200, "<html>an Apps Script error page</html>")
+                        return
+                    recipient = {"to": [{"email": body["to"]}], "textContent": body["text"]}
+                    fake.emails.append({**body, **recipient})
+                    self.send(302, {}, Location="/gmail-result")
+                    return
                 if fake.email_status == 201:
                     fake.emails.append(body)
                     fake.api_keys.append(self.headers["api-key"])
                 self.send(fake.email_status, {"messageId": "<1@fake>"})
 
-            def send(self, status, payload):
-                data = json.dumps(payload).encode()
+            def send(self, status, payload, **headers):
+                data = (payload if isinstance(payload, str) else json.dumps(payload)).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Content-Length", str(len(data)))
+                for name, value in headers.items():
+                    self.send_header(name, value)
                 self.end_headers()
                 self.wfile.write(data)
 

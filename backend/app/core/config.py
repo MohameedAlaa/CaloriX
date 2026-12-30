@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     # ── Google sign-in and emailed codes (each is off while its keys are empty)
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_JWKS_URL: str = "https://www.googleapis.com/oauth2/v3/certs"
+    GMAIL_SCRIPT_URL: str = ""  # the web app made from gmail_sender.gs; used before Brevo
     BREVO_API_KEY: str = ""
     BREVO_API_URL: str = "https://api.brevo.com/v3"
     EMAIL_FROM: str = ""  # empty = the verified sender of the Brevo account
@@ -64,7 +65,7 @@ class Settings(BaseSettings):
             item.strip().strip("\"'").rstrip("/") for item in value if item.strip().strip("\"'")
         ]
 
-    @field_validator("GOOGLE_CLIENT_ID", "BREVO_API_KEY", "EMAIL_FROM")
+    @field_validator("GOOGLE_CLIENT_ID", "GMAIL_SCRIPT_URL", "BREVO_API_KEY", "EMAIL_FROM")
     @classmethod
     def _strip(cls, value: str) -> str:
         return value.strip()  # pasted into a dashboard
@@ -92,7 +93,7 @@ class Settings(BaseSettings):
 
     @property
     def email_configured(self) -> bool:
-        return bool(self.BREVO_API_KEY)
+        return bool(self.GMAIL_SCRIPT_URL or self.BREVO_API_KEY)
 
     @property
     def is_sqlite(self) -> bool:
