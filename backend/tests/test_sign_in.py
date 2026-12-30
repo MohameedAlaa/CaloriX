@@ -340,6 +340,7 @@ def test_codes_can_be_sent_through_gmail(client, gmail):
     assert verify(client, challenge, gmail.code()).is_success
 
 
-def test_gmail_script_error_page_is_reported(client, gmail):
+def test_gmail_script_error_page_is_reported(client, gmail, caplog):
     gmail.email_status = 500
     assert post(client, "register", **MONA).status_code == 503
+    assert caplog.messages[-1].endswith("Script function not found: doPost")

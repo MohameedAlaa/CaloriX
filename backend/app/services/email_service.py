@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
 from functools import lru_cache
@@ -46,6 +47,13 @@ If you didn't ask for it, you can ignore this email.
 """
 
 
+def _readable(answer: bytes) -> str:
+    """The start of an error answer as plain text; Google's are whole HTML pages."""
+    text = answer.decode(errors="replace")
+    text = re.sub(r"(?is)<(script|style)\b.*?</\1>|<[^>]+>", " ", text)
+    return " ".join(text.split())[:300]
+
+
 def _request(url: str, body: dict | None = None, **headers: str) -> dict:
     """POST a JSON body, or GET without one, and read the JSON answer."""
     request = urllib.request.Request(
@@ -54,7 +62,11 @@ def _request(url: str, body: dict | None = None, **headers: str) -> dict:
         headers={"Content-Type": "application/json", "Accept": "application/json", **headers},
     )
     with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
+        answer = response.read()
+    try:
+        return json.loads(answer)
+    except ValueError:
+        raise ValueError(f"unexpected answer: {_readable(answer)}") from None
 
 
 def _send_with_gmail(to: str, subject: str, html: str, text: str) -> None:
@@ -109,7 +121,7 @@ def send_code(email: str, purpose: str, code: str, minutes: int) -> None:
         return
     except urllib.error.HTTPError as error:
         # The body says why (unverified sender, unknown IP, quota), not the key.
-        logger.error("%s refused an email: %s %s", name, error.code, error.read(500))
+        logger.error("%s refused an email: %s %s", name, error.code, _readable(error.read()))
     except (OSError, ValueError) as error:  # unreachable, or not the answer expected
         logger.error("%s could not send an email: %s", name, error)
     raise HTTPException(
