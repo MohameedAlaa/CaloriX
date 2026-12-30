@@ -36,8 +36,8 @@ def _client() -> genai.Client:
 def generate(contents, config: types.GenerateContentConfig) -> types.GenerateContentResponse:
     """Call Gemini, moving to the next configured model when one cannot serve.
 
-    Google retires model names regularly (404), and quota (429) and overload
-    (503) are per model, so all three are worth another try elsewhere.
+    Google retires model names regularly (404), and quota (429), overload (503)
+    and slowness (504) are per model, so all are worth another try elsewhere.
     """
     client = _client()
     codes = set()
@@ -48,11 +48,11 @@ def generate(contents, config: types.GenerateContentConfig) -> types.GenerateCon
             # Google answers a wrong or expired key with 400, not 401.
             codes.add(401 if "API_KEY_INVALID" in str(exc.details) else exc.code)
             logger.warning("Gemini model %s failed: %s %s", model, exc.code, exc.message)
-            if exc.code not in (404, 429, 500, 503):
+            if exc.code not in (404, 429, 500, 503, 504):
                 break
         except httpx2.HTTPError as exc:
+            codes.add(504)
             logger.warning("Gemini model %s unreachable: %r", model, exc)
-            raise AIError("The AI service did not respond in time. Please try again.") from exc
 
     if codes & {401, 403}:
         raise AIUnavailableError("The AI service rejected this server's API key.")
@@ -60,4 +60,6 @@ def generate(contents, config: types.GenerateContentConfig) -> types.GenerateCon
         raise AIUnavailableError("The AI service is busy right now. Please try again in a minute.")
     if 429 in codes:
         raise AIUnavailableError("The AI service is over its quota. Please try again later.")
+    if 504 in codes:
+        raise AIError("The AI service did not respond in time. Please try again.")
     raise AIError("The AI service could not process this request. Please try again.")

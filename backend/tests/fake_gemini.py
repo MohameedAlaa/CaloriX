@@ -10,6 +10,7 @@ import json
 import re
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SUGGESTION = {
@@ -48,6 +49,7 @@ class FakeGemini:
         self.requests: list[dict] = []
         self.models: list[str] = []
         self.failures: dict[str, int] = {}  # model -> HTTP status
+        self.slow: dict[str, float] = {}  # model -> seconds before it answers
         self.replies: list[dict] = []  # queued candidate parts, used first
         self.key_refused = False
         fake = self
@@ -58,6 +60,9 @@ class FakeGemini:
                 model = re.search(r"models/([^:]+):", self.path).group(1)
                 fake.requests.append(body)
                 fake.models.append(model)
+                if delay := fake.slow.get(model):
+                    time.sleep(delay)
+                    return None
                 if fake.key_refused:  # as Google words it, with a 400
                     details = [{"reason": "API_KEY_INVALID"}]
                     error = {"code": 400, "message": "fake", "details": details}
@@ -89,6 +94,7 @@ class FakeGemini:
         self.requests.clear()
         self.models.clear()
         self.failures.clear()
+        self.slow.clear()
         self.replies.clear()
         self.key_refused = False
 

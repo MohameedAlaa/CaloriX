@@ -48,11 +48,11 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODELS: Annotated[list[str], NoDecode] = [
         "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",  # the quickest, for when the first is overloaded
         "gemini-3.5-flash",
         "gemini-flash-latest",
-        "gemini-3.5-flash-lite",
     ]
-    GEMINI_TIMEOUT_SECONDS: int = 60
+    GEMINI_TIMEOUT_SECONDS: int = 25  # per model; the site waits 120 s in all
     AI_REQUESTS_PER_HOUR: int = 60
 
     @field_validator("CORS_ORIGINS", "GEMINI_MODELS", mode="before")

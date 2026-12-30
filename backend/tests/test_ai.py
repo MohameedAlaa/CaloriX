@@ -61,8 +61,9 @@ def test_analyze_image_rejects_bad_files(client, user, gemini):
     assert gemini.requests == []
 
 
-def test_falls_back_to_the_next_model(client, user, gemini):
-    gemini.failures["model-a"] = 404
+@pytest.mark.parametrize("status", [404, 503, 504])
+def test_falls_back_to_the_next_model(client, user, gemini, status):
+    gemini.failures["model-a"] = status
     assert suggest(client, user).status_code == 200
     assert gemini.models == ["model-a", "model-b"]
 
@@ -80,6 +81,16 @@ def test_a_busy_model_is_named_even_if_the_last_one_is_gone(client, user, gemini
     response = suggest(client, user)
     assert response.status_code == 503
     assert "busy" in response.json()["detail"]
+
+
+def test_a_model_that_never_answers_is_skipped(client, user, gemini, monkeypatch):
+    impatient = genai.Client(
+        api_key="k", http_options=types.HttpOptions(base_url=gemini.url, timeout=500)
+    )
+    monkeypatch.setattr(ai_client, "_client", lambda: impatient)
+    gemini.slow["model-a"] = 1.5
+    assert suggest(client, user).status_code == 200
+    assert gemini.models == ["model-a", "model-b"]
 
 
 def test_a_wrong_key_is_named(client, user, gemini):
