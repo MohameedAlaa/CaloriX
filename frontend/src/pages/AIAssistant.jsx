@@ -59,7 +59,7 @@ export default function AIAssistant() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="text-3xl font-bold tracking-tight">AI assistant</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">AI assistant</h1>
       <p className="cx-muted mt-1">Get meal ideas from what you have, or estimate a meal from a photo.</p>
 
       <div role="tablist" aria-label="Tools" className="mb-6 mt-6 flex border-b border-[var(--cx-border)]">

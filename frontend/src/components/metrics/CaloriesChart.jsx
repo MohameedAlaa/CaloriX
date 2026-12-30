@@ -49,7 +49,7 @@ export default function CaloriesChart({ daily, target }) {
 
   return (
     <div>
-      <h2 className="text-lg font-bold tracking-tight">{weekly ? "Average calories per day, by week" : "Calories per day"}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">{weekly ? "Average calories per day, by week" : "Calories per day"}</h2>
       {target !== null && (
         <p className="cx-muted mt-1 flex items-center gap-2 text-sm">
           <span aria-hidden="true" className="w-5 border-t-[1.5px] border-dashed border-[var(--cx-text-muted)]" />

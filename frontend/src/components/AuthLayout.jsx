@@ -30,7 +30,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         {/* One flower of the pattern, lit up. */}
         <LogoMark size={100} className="absolute left-[190px] top-[94px]" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#07170e] from-30% to-transparent px-10 pb-12 pt-40">
-          <p className="max-w-sm text-balance text-4xl font-bold leading-[1.1] tracking-tight">
+          <p className="max-w-sm text-balance text-4xl font-semibold leading-[1.1] tracking-tight">
             Know what&apos;s on your plate
           </p>
           <p className="mt-3 max-w-sm text-primary-200/80">
@@ -42,7 +42,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
       <section className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-sm">
           <LogoMark size={44} className="mb-6 lg:hidden" />
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="cx-muted mt-2 [overflow-wrap:anywhere]">{subtitle}</p>}
           <div className="mt-8">{children}</div>
           {footer && <p className="cx-muted mt-8 text-sm">{footer}</p>}

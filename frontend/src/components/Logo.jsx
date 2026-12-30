@@ -20,7 +20,7 @@ export function LogoMark({ size = 32, className = "" }) {
 /** The name, with the mark as its last letter. */
 export default function Logo({ className = "text-xl" }) {
   return (
-    <span className={`inline-flex items-baseline font-bold tracking-tight ${className}`}>
+    <span className={`inline-flex items-baseline font-semibold tracking-tight ${className}`}>
       Calori
       <LogoMark size="0.76em" className="ms-[0.07em]" />
       <span className="sr-only">X</span>

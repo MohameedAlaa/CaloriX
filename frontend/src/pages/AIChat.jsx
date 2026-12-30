@@ -32,7 +32,7 @@ function Message({ role, content }) {
     <div className="flex gap-3">
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-500 text-xs font-bold text-primary-950"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-500 text-xs font-semibold text-primary-950"
       >
         AI
       </span>

@@ -7,7 +7,7 @@ export default function MacroSplit({ macros }) {
 
   return (
     <div className="cx-card">
-      <h2 className="text-lg font-bold tracking-tight">Where your calories come from</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Where your calories come from</h2>
       {hasData && (
         <div
           role="img"

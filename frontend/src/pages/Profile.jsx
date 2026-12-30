@@ -67,7 +67,7 @@ export default function Profile() {
   return (
     <section className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Your profile</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Your profile</h1>
         <p className="cx-muted mt-2">Used to work out your daily calorie and macro targets.</p>
       </div>
 

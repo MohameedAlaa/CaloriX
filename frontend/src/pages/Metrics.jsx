@@ -26,7 +26,7 @@ function Stat({ label, value, unit, note }) {
   return (
     <div className="cx-card">
       <p className="cx-muted text-sm">{label}</p>
-      <p className="mt-2 text-3xl font-bold">
+      <p className="mt-2 text-3xl font-semibold">
         {value} <span className="cx-muted text-sm font-normal">{unit}</span>
       </p>
       <p className="cx-muted mt-1 text-xs">{note}</p>
@@ -40,7 +40,7 @@ export default function Metrics() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Metrics</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Metrics</h1>
       <p className="cx-muted mt-1">How your eating compares with your goal. Days without meals are left out of averages.</p>
 
       <div role="group" aria-label="Time range" className="mt-6 inline-flex rounded-xl border border-[var(--cx-border)] p-1">
@@ -108,7 +108,7 @@ export default function Metrics() {
 
               <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
                 <div className="cx-card">
-                  <h2 className="text-lg font-bold tracking-tight">Insights</h2>
+                  <h2 className="text-lg font-semibold tracking-tight">Insights</h2>
                   <ul className="mt-4 space-y-4">
                     {data.insights.map(({ title, description, type }) => {
                       const { Icon, color } = INSIGHT_ICONS[type];
@@ -125,7 +125,7 @@ export default function Metrics() {
                   </ul>
                 </div>
                 <div className="cx-card">
-                  <h2 className="text-lg font-bold tracking-tight">Latest meals</h2>
+                  <h2 className="text-lg font-semibold tracking-tight">Latest meals</h2>
                   <ul className="mt-2 divide-y divide-[var(--cx-border)] text-sm">
                     {data.recent_activity.map((meal) => (
                       <li key={meal.id} className="flex items-center justify-between gap-4 py-3">

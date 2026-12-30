@@ -61,7 +61,7 @@ export default function AccountSettings() {
   return (
     <section aria-labelledby="account" className="cx-card mt-6 divide-y divide-[var(--cx-border)]">
       <div className="pb-5">
-        <h2 id="account" className="text-lg font-bold tracking-tight">
+        <h2 id="account" className="text-lg font-semibold tracking-tight">
           Account
         </h2>
         <p className="cx-muted mt-1 text-sm [overflow-wrap:anywhere]">

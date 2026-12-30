@@ -14,7 +14,7 @@ export default function NutritionGrid({ estimate }) {
             <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
             {label}
           </dt>
-          <dd className="text-lg font-bold">
+          <dd className="text-lg font-semibold">
             {formatNumber(value)}
             {unit}
           </dd>

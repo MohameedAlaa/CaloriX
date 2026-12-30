@@ -7,10 +7,10 @@ export function CalorieSummary({ summary, title = "Calories" }) {
   const over = target !== null && remaining < 0;
 
   return (
-    <div className="cx-card border-primary-500/20 bg-gradient-to-br from-[var(--cx-surface)] to-primary-500/5">
-      <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+    <div className="cx-card">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       <div className="mt-4 flex items-end justify-between gap-4">
-        <p className="text-4xl font-extrabold">
+        <p className="text-4xl font-semibold">
           {formatNumber(eaten)}
           <span className="cx-muted ms-1.5 text-sm font-normal">
             {target === null ? "kcal" : `of ${formatNumber(target)} kcal`}
@@ -18,7 +18,7 @@ export function CalorieSummary({ summary, title = "Calories" }) {
         </p>
         {target !== null && (
           <p className="text-end">
-            <span className={`text-xl font-bold ${over ? "text-red-400" : "text-primary-400"}`}>
+            <span className={`text-xl font-semibold ${over ? "text-red-400" : "text-primary-400"}`}>
               {formatNumber(Math.abs(remaining))}
             </span>
             <span className="cx-muted block text-xs">{over ? "kcal over" : "kcal left"}</span>
@@ -48,7 +48,7 @@ export function CalorieSummary({ summary, title = "Calories" }) {
 export function MacroSummary({ summary }) {
   return (
     <div className="cx-card">
-      <h2 className="text-lg font-bold tracking-tight">Macros</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Macros</h2>
       <div className="mt-5 space-y-5">
         {MACROS.map(({ key, label, Icon, bar, text }) => {
           const target = summary[`target_${key}`];

@@ -46,7 +46,7 @@ export default function MealSuggestionCard({ suggestion }) {
             title="How well this meal fits what is left of today's targets"
             className="shrink-0 rounded-xl bg-primary-500/10 px-3 py-2 text-center"
           >
-            <span className="block text-xl font-bold text-primary-400">{Math.round(fit)}</span>
+            <span className="block text-xl font-semibold text-primary-400">{Math.round(fit)}</span>
             <span className="cx-muted text-xs">fit / 100</span>
           </p>
         )}

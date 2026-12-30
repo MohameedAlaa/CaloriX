@@ -38,7 +38,7 @@ function SetupProfile() {
         <span className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-500/10 text-primary-400">
           <Target size={32} aria-hidden="true" />
         </span>
-        <h1 className="text-3xl font-bold tracking-tight">Set your daily target</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Set your daily target</h1>
         <p className="cx-muted mx-auto mt-4 max-w-md">
           Tell us your age, height, weight and goal. CaloriX works out how many calories and how much protein, carbs and
           fat to aim for.
@@ -67,7 +67,7 @@ function BodyStats({ profile }) {
   return (
     <div className="cx-card">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold tracking-tight">Your profile</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Your profile</h2>
         <Link to="/profile" className="text-sm font-medium text-primary-400 hover:text-primary-300">
           Edit
         </Link>
@@ -104,14 +104,9 @@ export default function Dashboard() {
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-primary-400">
+          <p className="cx-muted text-sm [overflow-wrap:anywhere]">{user?.username}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
             {formatDay(day.summary.date, { weekday: "long", day: "numeric", month: "long" })}
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">
-            Hello,{" "}
-            <span className="bg-gradient-to-r from-primary-400 to-accent-400 bg-clip-text text-transparent">
-              {user?.username}
-            </span>
           </h1>
         </div>
         <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-3">
@@ -129,7 +124,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <CalorieSummary summary={day.summary} title="Today" />
+          <CalorieSummary summary={day.summary} title="Calories today" />
           <MealList meals={day.meals} />
           {day.meals.length === 0 && (
             <div className="cx-card border-dashed py-10 text-center">

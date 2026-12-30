@@ -56,13 +56,12 @@
 
   .cx-btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold
-           transition-all duration-200 active:scale-[0.98]
+           transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98]
            disabled:pointer-events-none disabled:opacity-50;
   }
 
   .cx-btn-primary {
-    @apply cx-btn bg-primary-500 text-primary-950 hover:bg-primary-400 hover:shadow-lg
-           hover:shadow-primary-500/20;
+    @apply cx-btn bg-primary-500 text-primary-950 hover:bg-primary-400;
   }
 
   .cx-btn-ghost {
@@ -83,7 +82,7 @@
   /* 16px text on phones: iOS zooms the page into smaller inputs. */
   .cx-input {
     @apply w-full rounded-xl border border-[var(--cx-border)] bg-[var(--cx-surface-elevated)] px-4 py-2.5
-           text-base text-[var(--cx-text)] outline-none transition-all duration-200 sm:text-sm
+           text-base text-[var(--cx-text)] outline-none transition-[border-color,box-shadow] duration-150 sm:text-sm
            focus:border-primary-500/60 focus:ring-2 focus:ring-primary-500/20;
   }
 
@@ -136,5 +135,16 @@
   }
   .cx-markdown blockquote {
     @apply border-s-2 border-primary-500/40 ps-3 text-[var(--cx-text-muted)];
+  }
+}
+
+/* The example day on the home page: the next dish fades up into place */
+.cx-swap {
+  animation: cx-swap 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cx-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
