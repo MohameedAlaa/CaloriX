@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="CaloriX: calorie tracking and nutrition coach" width="100%" />
+  <img src="docs/banner.svg" alt="CaloriX: Egyptian dishes are typed in Arabic, and each one shows its calories" width="100%" />
 </p>
 
 <p align="center">
@@ -137,7 +137,7 @@ All paths start with `/api/v1`. Everything except health and the ways to sign in
 
 ## Author
 
-**Mohamed Alaa** — Full-Stack Developer & AI/ML Engineer
+**Mohamed Alaa** — Computer Engineering student, AI and machine learning
 
 - GitHub: [github.com/MohameedAlaa](https://github.com/MohameedAlaa)
 - LinkedIn: [linkedin.com/in/mohameedalaa](https://www.linkedin.com/in/mohameedalaa/)
